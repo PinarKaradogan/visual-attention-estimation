@@ -1,7 +1,10 @@
 """ELAN dışa aktarımlarını okuma ve doğrulama (docs/labeling-protocol.md §3–4).
 
-Dosya biçimi: sekme ayrımlı metin, başlık satırı `start_ms`, `end_ms`, `label`.
-Dosya adı: `<katılımcı>_<oturum>_<tur>_<etiketleyici>.tsv`, ör. `P03_SCENARIO_r1_A1.tsv`.
+Dosya biçimi: sekme ayrımlı metin, sütunlar `start_ms`, `end_ms`, `label`. Başlık satırı
+isteğe bağlıdır: ELAN'ın "Tab-delimited Text" dışa aktarımı (docs/elan/README.md ayarlarıyla)
+başlık yazmaz ve doğrudan okunur.
+Dosya adı: `<katılımcı>_<oturum>_<tur>_<etiketleyici>.tsv` (ELAN'ın kaydettiği `.txt` de
+kabul edilir), ör. `P03_SCENARIO_r1_A1.tsv`.
 
 Kurallar:
 - Etiket yalnız kontrollü sözlükten olabilir: MATERYAL, TELEFON, DIS_YON, BELIRSIZ.
@@ -27,7 +30,7 @@ ELAN_COLUMNS = ("start_ms", "end_ms", "label")
 
 _FILENAME = re.compile(
     r"^(?P<participant>P\d{2,})_(?P<session>SCENARIO|FREE)_"
-    r"(?P<round>r1|r2|final)_(?P<annotator>A\d+)\.tsv$"
+    r"(?P<round>r1|r2|final)_(?P<annotator>A\d+)\.(?:tsv|txt)$"
 )
 
 
@@ -72,6 +75,11 @@ def parse_elan_filename(path: str | Path) -> ElanFileInfo:
     )
 
 
+def _is_data_row(row: list[str]) -> bool:
+    """Başlıksız dosyanın ilk satırı mı: ilk iki sütun tam sayı milisaniye."""
+    return len(row) >= 2 and all(c.strip().isdigit() for c in row[:2])
+
+
 def read_elan_tsv(path: str | Path, label_version: str) -> ElanFile:
     """ELAN dışa aktarımını okur, doğrular ve başlangıca göre sıralı aralıklar döndürür.
 
@@ -81,10 +89,18 @@ def read_elan_tsv(path: str | Path, label_version: str) -> ElanFile:
     info = parse_elan_filename(path)
     with Path(path).open(encoding="utf-8", newline="") as f:
         reader = csv.reader(f, delimiter="\t")
-        header = next(reader, None)
-        if header is None or tuple(h.strip() for h in header) != ELAN_COLUMNS:
-            raise ValueError(f"Başlık {ELAN_COLUMNS} olmalı: {header}")
+        first = next(reader, None)
+        if first is None:
+            raise ValueError(f"Dosya boş: {Path(path).name}")
         rows = [(i, row) for i, row in enumerate(reader, start=2) if any(c.strip() for c in row)]
+    if tuple(c.strip() for c in first) != ELAN_COLUMNS:
+        if not _is_data_row(first):
+            raise ValueError(
+                f"İlk satır ne {ELAN_COLUMNS} başlığı ne de veri satırı: {first}. ELAN'da "
+                "katman adları hariç tutulmalı ve zaman biçimi yalnız msec olmalı "
+                "(docs/elan/README.md)."
+            )
+        rows.insert(0, (1, first))  # ELAN'ın başlıksız dışa aktarımı
 
     intervals: list[HumanLabelInterval] = []
     for line, row in rows:

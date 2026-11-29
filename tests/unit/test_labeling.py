@@ -88,6 +88,49 @@ def test_read_elan_tsv_rejects_invalid(tmp_path, rows, header):
         read_elan_tsv(path, "lp-0.2")
 
 
+# ELAN 7.1 "Tab-delimited Text" çıktısı (docs/elan/README.md ayarları): başlıksız, LF, .txt
+ELAN_EXPORT = "30\t2000\tMATERYAL\n2000\t3980\tDIS_YON\n3980\t5010\tBELIRSIZ\n"
+
+
+@pytest.mark.parametrize("suffix", ["txt", "tsv"])
+def test_read_headerless_elan_export(tmp_path, suffix):
+    path = tmp_path / f"P01_SCENARIO_r1_A1.{suffix}"
+    path.write_text(ELAN_EXPORT, encoding="utf-8")
+    f = read_elan_tsv(path, "lp-0.2")
+    assert [(iv.start_ms, iv.end_ms, iv.label) for iv in f.intervals] == [
+        (30, 2000, Label.MATERYAL),
+        (2000, 3980, Label.DIS_YON),
+        (3980, 5010, Label.BELIRSIZ),
+    ]
+    assert f.info.session_id == "P01_SCENARIO"
+
+
+def test_headerless_and_header_files_read_the_same(tmp_path):
+    bare = tmp_path / "a" / "P01_SCENARIO_r1_A1.txt"
+    bare.parent.mkdir()
+    bare.write_text(ELAN_EXPORT, encoding="utf-8")
+    with_header = tmp_path / "b" / "P01_SCENARIO_r1_A1.tsv"
+    with_header.parent.mkdir()
+    with_header.write_text("start_ms\tend_ms\tlabel\n" + ELAN_EXPORT, encoding="utf-8")
+    assert read_elan_tsv(bare, "lp-0.2").intervals == read_elan_tsv(with_header, "lp-0.2").intervals
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "davranis\t30\t2000\tMATERYAL\n",  # katman adı hariç tutulmamış
+        "30\t2000\t1970\tMATERYAL\n",  # süre sütunu açık kalmış
+        "00:00:00.030\t00:00:02.000\tMATERYAL\n",  # zaman biçimi msec değil
+        "",  # boş dosya
+    ],
+)
+def test_wrong_elan_export_settings_are_rejected(tmp_path, text):
+    path = tmp_path / "P01_SCENARIO_r1_A1.txt"
+    path.write_text(text, encoding="utf-8")
+    with pytest.raises(ValueError):
+        read_elan_tsv(path, "lp-0.2")
+
+
 # --- Kapsama ---------------------------------------------------------------
 
 

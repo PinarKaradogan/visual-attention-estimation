@@ -1,7 +1,7 @@
-# Faz 2.4 — Etiketleme Protokolü ve Karar Kuralları (Taslak v0.2)
+# Faz 2.4 — Etiketleme Protokolü ve Karar Kuralları (Taslak v0.3)
 
 **Proje:** Masa Başında Kâğıt Tabanlı Çalışmada Görsel Dikkat Durumunun ve Odak Süresinin Bilgisayarlı Görü ile Kestirimi  
-**Durum:** Taslak v0.2; açık kararlar ekipçe kapatıldı, Pınar'ın incelemesine açık. Kurallar onaylandığında `protocol_version` ile kilitlenir ve **sonuçlar görüldükten sonra değiştirilmez.**  
+**Durum:** Taslak v0.3 (v0.3 yalnız araç ve dışa aktarma ayarlarını ekler, karar kuralları v0.2 ile aynı); açık kararlar ekipçe kapatıldı, Pınar'ın incelemesine açık. Kurallar onaylandığında `protocol_version` ile kilitlenir ve **sonuçlar görüldükten sonra değiştirilmez.**  
 **Dayanak:** TÜBİTAK 2209-A başvurusu, son hali (v5): 2.2, 2.3, 2.4, 2.5, 2.7, Ek-1, Ek-2; `docs/architecture.md` 4.1–4.2; `docs/data-schema.md` 3.5–3.6.  
 **Önemli:** Bu belge etik izin değildir. Etik kurul izin belgesi alınmadan hiçbir gönüllüden görüntü kaydedilmez ve etiketlenmez.
 
@@ -33,7 +33,7 @@ Bu protokol, kayıtlı araştırma videolarında insan referans etiketlerinin na
 - **Katman (tier):** Her video için tek bir `davranis` katmanı. Değerler kontrollü sözlükten seçilir: `MATERYAL`, `TELEFON`, `DIS_YON`, `BELIRSIZ`. Serbest metin değer girilmez.
 - **Not katmanı:** `not` katmanı yalnız belirsiz kesitlerin gerekçesi için kullanılır (ör. `yuz_ortulu`, `kadraj_disi`, `telefon_etkilesimi_belirsiz`). Kişiyi tanımlayan bilgi yazılmaz.
 - **Etiketlenmemiş boşluk:** Hiçbir aralığa düşmeyen süre `UNLABELED` sayılır. Kayıt sonu dahil hiçbir boşluk otomatik `MATERYAL` sayılmaz.
-- **Dışa aktarma:** Sekme ayrımlı metin; sütunlar `start_ms`, `end_ms`, `label`. Dosya adı yalnız sahte kod, oturum, tur ve etiketleyici kodu içerir: `P03_SCENARIO_r1_A1.tsv`. Etiketleyici kodları (`A1`, `A2`) ile kişiler arasındaki eşleme yalnız ekipte tutulur.
+- **Dışa aktarma:** ELAN'ın "Tab-delimited Text" dışa aktarımı; sütunlar `start_ms`, `end_ms`, `label` (yalnız `davranis` katmanı, zaman biçimi milisaniye; ayarlar [elan/README.md](elan/README.md)). ELAN başlık satırı yazmaz ve `.txt` uzantısı verir; okuyucu ikisini de kabul eder. Dosya adı yalnız sahte kod, oturum, tur ve etiketleyici kodu içerir: `P03_SCENARIO_r1_A1.txt` (ya da `.tsv`). Dosya `local_data/labels/` altına kaydedilir; OneDrive'a bağlı `Belgeler` klasörüne kaydedilmez. Etiketleyici kodları (`A1`, `A2`) ile kişiler arasındaki eşleme yalnız ekipte tutulur.
 - **Saklama:** `.eaf` proje dosyaları ve dışa aktarımlar `local_data/labels/` altında durur (Git tarafından yok sayılır). `.eaf` dosyası video yolunu içerdiğinden paylaşılmaz.
 
 ## 4. Sınıf tanımları ve karar kuralları (v5 Ek-2'nin ayrıntılı hali)
@@ -166,3 +166,4 @@ Bu değişiklikler ayrı bir PR'da `data-schema.md` üzerinde yapılır.
 
 - **v0.1 (25 Kasım 2026):** TÜBİTAK başvurusunun son hali (v5) ve ekip yöntem kararlarına göre ilk taslak. Pencere etiketi, BELİRSİZ, kesinti ve test–tekrar test kuralları yazıldı.
 - **v0.2 (25 Kasım 2026, #19):** İki etiketleyicili düzen (Bahar'ın video erişimi etik değişiklik onayına bağlı), tekrarı ilk etiketleyenin yapması, zorunlu ortak deneme, tekrar seti seçim kuralı (tohum `2209`), `GECIS`'in odak oranı paydasından çıkarılması, `annotator_id` + `label_round`; açık kararlar kapatıldı.
+- **v0.3 (29 Kasım 2026, #37):** ELAN 7.1 şablonu (`docs/elan/davranis_sablonu.etf`) ve kullanım notu; dışa aktarma ayarları denendi; okuyucu ELAN'ın başlıksız `.txt` çıktısını doğrudan kabul eder; etiket dosyalarının OneDrive klasörüne kaydedilmemesi uyarısı.
