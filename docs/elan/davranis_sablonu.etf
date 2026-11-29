@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ELAN şablonu: görsel dikkat etiketlemesi (docs/labeling-protocol.md §3, #37).
+  Video yolu ve kişisel bilgi içermez. Kullanım: docs/elan/README.md
+-->
+<ANNOTATION_DOCUMENT AUTHOR="" DATE="2026-11-29T00:00:00+03:00" FORMAT="3.0" VERSION="3.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.mpi.nl/tools/elan/EAFv3.0.xsd">
+    <HEADER MEDIA_FILE="" TIME_UNITS="milliseconds"/>
+    <TIME_ORDER/>
+    <TIER LINGUISTIC_TYPE_REF="davranis_tipi" TIER_ID="davranis"/>
+    <TIER LINGUISTIC_TYPE_REF="not_tipi" TIER_ID="not"/>
+    <LINGUISTIC_TYPE CONTROLLED_VOCABULARY_REF="davranis_sozluk" GRAPHIC_REFERENCES="false" LINGUISTIC_TYPE_ID="davranis_tipi" TIME_ALIGNABLE="true"/>
+    <LINGUISTIC_TYPE CONTROLLED_VOCABULARY_REF="not_sozluk" GRAPHIC_REFERENCES="false" LINGUISTIC_TYPE_ID="not_tipi" TIME_ALIGNABLE="true"/>
+    <LANGUAGE LANG_DEF="http://cdb.iso.org/lg/CDB-00130975-001" LANG_ID="und" LANG_LABEL="undetermined (und)"/>
+    <CONSTRAINT DESCRIPTION="Time subdivision of parent annotation's time interval, no time gaps allowed within this interval" STEREOTYPE="Time_Subdivision"/>
+    <CONSTRAINT DESCRIPTION="Symbolic subdivision of a parent annotation. Annotations refering to the same parent are ordered" STEREOTYPE="Symbolic_Subdivision"/>
+    <CONSTRAINT DESCRIPTION="1-1 association with a parent annotation" STEREOTYPE="Symbolic_Association"/>
+    <CONSTRAINT DESCRIPTION="Time alignable annotations within the parent annotation's time interval, gaps are allowed" STEREOTYPE="Included_In"/>
+    <CONTROLLED_VOCABULARY CV_ID="davranis_sozluk">
+        <DESCRIPTION LANG_REF="und">Davranış sınıfları (labeling-protocol.md §4.1). Serbest metin girilmez.</DESCRIPTION>
+        <CV_ENTRY_ML CVE_ID="cve_materyal">
+            <CVE_VALUE DESCRIPTION="Kitap/deftere bakma, okuma, yazma, not alma, soru çözme" LANG_REF="und">MATERYAL</CVE_VALUE>
+        </CV_ENTRY_ML>
+        <CV_ENTRY_ML CVE_ID="cve_telefon">
+            <CVE_VALUE DESCRIPTION="Görünen telefonla aktif etkileşim: bakarak tutma, dokunma, kaydırma" LANG_REF="und">TELEFON</CVE_VALUE>
+        </CV_ENTRY_ML>
+        <CV_ENTRY_ML CVE_ID="cve_dis_yon">
+            <CVE_VALUE DESCRIPTION="Baş veya bakışın materyalden belirgin biçimde dışarı çevrilmesi" LANG_REF="und">DIS_YON</CVE_VALUE>
+        </CV_ENTRY_ML>
+        <CV_ENTRY_ML CVE_ID="cve_belirsiz">
+            <CVE_VALUE DESCRIPTION="Yetersiz görüş, ağır örtülme, yüz/el kadraj dışı, güvenilir kanıt yok" LANG_REF="und">BELIRSIZ</CVE_VALUE>
+        </CV_ENTRY_ML>
+    </CONTROLLED_VOCABULARY>
+    <CONTROLLED_VOCABULARY CV_ID="not_sozluk">
+        <DESCRIPTION LANG_REF="und">BELIRSIZ gerekçeleri (labeling-protocol.md §3). Kişiyi tanımlayan bilgi yazılmaz.</DESCRIPTION>
+        <CV_ENTRY_ML CVE_ID="cve_yuz_ortulu">
+            <CVE_VALUE DESCRIPTION="Yüz el, saç veya nesneyle örtülü" LANG_REF="und">yuz_ortulu</CVE_VALUE>
+        </CV_ENTRY_ML>
+        <CV_ENTRY_ML CVE_ID="cve_kadraj_disi">
+            <CVE_VALUE DESCRIPTION="Yüz veya el kadraj dışında" LANG_REF="und">kadraj_disi</CVE_VALUE>
+        </CV_ENTRY_ML>
+        <CV_ENTRY_ML CVE_ID="cve_telefon_belirsiz">
+            <CVE_VALUE DESCRIPTION="Telefon görünüyor ama etkileşim anlaşılamıyor" LANG_REF="und">telefon_etkilesimi_belirsiz</CVE_VALUE>
+        </CV_ENTRY_ML>
+        <CV_ENTRY_ML CVE_ID="cve_diger">
+            <CVE_VALUE DESCRIPTION="Diğer görüntü sorunu (ör. yetersiz ışık, bulanıklık)" LANG_REF="und">diger</CVE_VALUE>
+        </CV_ENTRY_ML>
+    </CONTROLLED_VOCABULARY>
+</ANNOTATION_DOCUMENT>
