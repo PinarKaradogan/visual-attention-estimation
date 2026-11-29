@@ -1,4 +1,4 @@
-# Faz 2.8 — Kayıt Protokolü (v1.0, #31)
+# Faz 2.8 — Kayıt Protokolü (v1.1, #31)
 
 Proje: Masa Başında Kâğıt Tabanlı Çalışmada Görsel Dikkat Durumunun ve Odak Süresinin Bilgisayarlı Görü ile Kestirimi
 Ekip: Pınar (proje yürütücüsü, kayıt sorumlusu) ve Bahar
@@ -23,7 +23,12 @@ Bu belge 2–5 Aralık 2026 kayıtlarının adım adım uygulama kılavuzudur. A
 - [ ] Etik kurul onay belgesi alındı (ethics-checklist.md §9). **Yoksa kayıt yapılmaz.**
 - [ ] Onaylı aydınlatma metni ve ayrı yazılı açık rıza formu basıldı (v5 Ek-3).
 - [ ] Katılımcının 18 yaş ve üzeri olduğu sözlü beyanla doğrulanır; kimlik fotokopisi alınmaz.
-- [ ] Şifreli harici depolama hazır: birincil kopya şifreli harici SSD, yedek ayrı şifreli disk, kimlik eşleme listesi ayrı şifreli USB bellekte (v5 §2.8; ethics-checklist.md §5.1). Şifreleme için BitLocker To Go ya da ücretsiz VeraCrypt kullanılabilir.
+- [ ] Şifreli harici depolama hazır, en az üç ayrı cihaz (v5 §2.8; ethics-checklist.md §5.1):
+  - **USB-1 / harici disk:** ham videoların birincil kopyası (≥ 32 GB; 640×480'de 30 dk ≈ 0,5–1 GB)
+  - **USB-2 / ikinci disk:** videoların yedeği (≥ 32 GB)
+  - **USB-3:** yalnızca kimlik eşleme listesi
+  
+  Şifreleme için BitLocker To Go ya da ücretsiz VeraCrypt kullanılır. v5 bütçesi şifrelenebilir harici SSD öngörür; şifreli USB bellek kullanımı depolama ortamı sapması olarak oturum kaydına ve rapora yazılır, şifreleme ve ayrı yedek koşulları değişmez.
 - [ ] Test telefonu hazır: kişisel içerik görünmeyen ayrı/boş kullanıcı profili ya da sıfırlanmış yedek cihaz, bildirimler kapalı (v5 §2.2; ethics-checklist.md §5.1). Katılımcının kendi telefonu kullanılmaz.
 - [ ] Bahar'ın video erişimi için danışman/kurul kararı alındı. Karar gelene kadar Bahar kayıt odasında kadraj dışında kalır, videoları görmez ve etiketleme yapmaz (ethics-checklist.md §5.1; R20).
 
@@ -124,7 +129,7 @@ git checkout main
 
 1. **Windows:** Ayarlar → Gizlilik ve güvenlik → Mikrofon → "Mikrofon erişimi" **kapalı**. Kayıt günleri boyunca kapalı kalır. C310'un dahili mikrofonu da bu ayarla kapanır.
 2. **OBS:** Ayarlar → Ses → bütün "Masaüstü ses" ve "Mikrofon/Yardımcı ses" aygıtları **Devre dışı**. Kaynaklar listesinde ses kaynağı bulunmaz.
-3. **Her kayıttan sonra kontrol:** Video dosyasına sağ tıkla → Özellikler → Ayrıntılar. "Ses" bölümü **boş** olmalı. Boş değilse dosya bir sonraki oturumdan önce güvenli biçimde silinir, ayar düzeltilir ve oturum kaydına yazılır.
+3. **Her kayıttan sonra kontrol:** Video dosyasına sağ tıkla → Özellikler → Ayrıntılar. OBS, ses kaynağı olmasa da dosyaya **boş bir ses parçası** ekler; bu parçanın bit hızı **≈ 2 kb/sn** olmalıdır (sessizlik; 29.11 denemesinde doğrulandı). Dosya oynatıldığında hiç ses duyulmamalıdır. Bit hızı belirgin biçimde yüksekse (ör. ≥ 32 kb/sn) ya da ses duyuluyorsa dosya bir sonraki oturumdan önce güvenli biçimde silinir, ayar düzeltilir ve oturum kaydına yazılır.
 
 Sesin sonradan silinmesi yeterli değildir; ses hiç toplanmaz (v5 §2.8, veri minimizasyonu).
 
@@ -133,7 +138,7 @@ Sesin sonradan silinmesi yeterli değildir; ses hiç toplanmaz (v5 §2.8, veri m
 1. OBS Studio'yu resmi siteden (obsproject.com) indirip kur.
 2. Ayarlar → Video: Temel (tuval) çözünürlüğü **640×480**, Çıkış çözünürlüğü **640×480**, FPS **30**.
 3. Kaynaklar → + → **Video Yakalama Aygıtı** → aygıt: C310 → Çözünürlük/FPS türü: Özel → **640×480**, FPS **30**.
-4. Ayarlar → Çıkış → Kayıt: kayıt yolu **şifreli harici SSD'deki** proje klasörü; kayıt biçimi **mkv** (çökme durumunda dosya bozulmaz); kodlayıcı donanım (NVENC) ya da x264; kalite "Yüksek kalite, orta dosya boyutu".
+4. Ayarlar → Çıkış → Kayıt: kayıt yolu **şifreli USB-1'deki** (ya da şifreli harici diskteki) proje klasörü; kayıt biçimi **mkv** (çökme durumunda dosya bozulmaz); kodlayıcı donanım (NVENC) ya da x264; kalite "Yüksek kalite, orta dosya boyutu".
 5. Ayarlar → Gelişmiş → Kayıt: **"Otomatik olarak mp4'e dönüştür"** açık (ELAN ve işlem hattı mp4 okur). "Dosya varsa üzerine yaz" **kapalı**.
 6. Bu ayarlar "Kayıt-640x480" adlı bir **Profil** olarak saklanır ve her oturumda aynı profil kullanılır.
 
@@ -145,7 +150,7 @@ Sesin sonradan silinmesi yeterli değildir; ses hiç toplanmaz (v5 §2.8, veri m
 ## 9. Veri güvenliği
 
 - Ham videolar **yalnızca şifreli harici depolamada** tutulur. Dizüstü bilgisayarın diskinde, `local_data/` içinde, GitHub'da, bulutta veya mesajlaşma uygulamalarında **bulunmaz** (v5 §2.8; R13).
-- Aynı gün içinde ikinci şifreli diske yedek alınır; dosya boyutları karşılaştırılır.
+- Aynı gün içinde ikinci şifreli cihaza (USB-2) yedek alınır; dosya boyutları karşılaştırılır.
 - Kimlik eşleme listesi (ad ↔ P kodu) ve imzalı onam formları videolardan ayrı tutulur: liste şifreli USB'de, formlar kilitli bir dosyada.
 - Videolara yalnızca proje yürütücüsü ve akademik danışman erişir. Bahar'ın erişimi danışman/kurul kararına bağlıdır (§2).
 - Öznitelik çıkarma videoyu doğrudan şifreli diskten okur. Yalnızca yüz görüntüsü içermeyen türetilmiş öznitelikler `local_data/derived_features/` altına yazılır (Git dışı).
@@ -200,15 +205,16 @@ Her oturum için bir satır, `local_data/sessions/session_log.csv` dosyasına ya
 - [ ] Etik onay var; onam formu imzalandı; 18+ sözlü beyan
 - [ ] Gün başı kontrolü geçti (yüz ≥ %90, ≥ 25 FPS)
 - [ ] Windows mikrofonu kapalı; OBS'de ses aygıtı yok; profil "Kayıt-640x480"
-- [ ] Kayıt yolu şifreli harici SSD; dosya adı `Pxx_SCENARIO`
+- [ ] Kayıt yolu şifreli USB-1; dosya adı `Pxx_SCENARIO`
 - [ ] Kamera bant işaretinde; arka planda kişi veya ekran yok; operatör kadraj dışında
 - [ ] Test telefonu: bildirimler kapalı, ekranda kişisel içerik yok
 - [ ] Senaryolu oturum kaydedildi; `actual_note` dolduruldu
 - [ ] Serbest oturum kaydedildi (`Pxx_FREE`)
-- [ ] İki dosyada da ses yok; yedek alındı; oturum kaydı satırı yazıldı
+- [ ] İki dosyada da ses parçası ≈ 2 kb/sn (sessizlik) ve oynatınca ses yok; yedek alındı; oturum kaydı satırı yazıldı
 
 ## Revizyon kaydı
 
 | Sürüm | Tarih | Değişiklik | Kaynak |
 | --- | --- | --- | --- |
 | v1.0 | 2026-11-27 | İlk sürüm: 640×480/30 FPS, OBS ile iki kilitli ses kapatma, kamera ve DIŞ_YÖN hedefi için başlangıç önerisi, gün başı kontrolü, oturum kaydı | #31; 26–27 Kasım kamera denemeleri |
+| v1.1 | 2026-11-29 | Depolama şifreli USB bellekle uyumlu (USB-1 birincil, USB-2 yedek); OBS'nin boş ses parçası için kontrol ölçütü (≈ 2 kb/sn, oynatınca ses yok) | OBS deneme kaydı 29.11 (640×480, 30,01 FPS) |
