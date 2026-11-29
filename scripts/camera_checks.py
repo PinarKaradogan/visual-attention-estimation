@@ -58,7 +58,7 @@ CHECKS: dict[str, tuple[str, list[Phase]]] = {
             Phase("okuma", "KITABA/KAGIDA bakip OKU", 10),
             Phase("yazma", "DEFTERE YAZ (basin egik)", 10),
             Phase("telefon", "TELEFONU AL, ekrana bakip kaydir", 10),
-            Phase("dis_yon", "DUVARDAKI ISARETE bak (yaklasik 45 derece yanda)", 10),
+            Phase("dis_yon", "DUVARDAKI ISARETE bak (goz hizasinda, 30-35 derece yanda)", 10),
         ],
     ),
     "pose": (
