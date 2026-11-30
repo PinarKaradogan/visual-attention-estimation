@@ -9,15 +9,22 @@ M0 (şeffaf eşik sistemi), kurallar sırayla uygulanır:
 1. Pencere geçersizse → BELIRSIZ (INVALID_WINDOW); eksik kanıt MATERYAL sayılmaz.
 2. Yüz tespit oranı < 0,5 → BELIRSIZ (LOW_FACE_RATIO). 0,5 raporda sabittir, öğrenilmez.
 3. Telefon kuralı: telefon puanı ortalaması ≥ τ_telefon VE elin telefon kutusunda olma
-   oranı ≥ τ_örtüşme.
+   oranı ≥ τ_örtüşme (τ_örtüşme = 0 seçilirse el kanıtı aranmaz).
 4. Dış yön kuralı: |baş yaw ortalaması| ≥ τ_yaw.
 5. İkisi birden tutarsa → BELIRSIZ (RULE_CONFLICT); yalnız biri tutarsa o sınıf;
    hiçbiri tutmazsa → MATERYAL.
+6. Telefon puanı eşiği geçtiği hâlde el–telefon örtüşmesi ölçülemiyorsa (el yok) ve
+   τ_örtüşme > 0 ise → BELIRSIZ (RULE_CONFLICT): telefon kanıtı ile el kanıtı uyuşmuyor;
+   eksik kanıt MATERYAL sayılmaz (P5-01.1).
 
-Üç eşik (τ_yaw, τ_telefon, τ_örtüşme) yalnızca eğitim kişilerinden seçilir: aday değerler
-eğitim pencerelerinin yüzdeliklerinden üretilir; kişi gruplu iç katlamalarda doğrulama
-kişilerinin kişi başına makro-F1 ortalaması en yüksek olan üçlü seçilir. Test kişisi bu
-aşamada görülmez.
+Eşik seçimi (v5 §2.7: "kural eşikleri … katılımcı gruplu iç doğrulamayla (GroupKFold)
+belirlenir"), yalnızca eğitim kişileriyle:
+- Her iç katlamada aday eşikler iç eğitim kişilerinin pencerelerinden (yüzdelikler) üretilir;
+  iç eğitim kişilerinde kişi başı makro-F1 ortalamasını en yüksek yapan üçlü seçilir ve iç
+  doğrulama kişilerinde ölçülür. Katlama puanlarının ortalaması `inner_cv_macro_f1` olarak
+  saklanır (raporlanabilir iç doğrulama puanı).
+- Son eşikler aynı yöntemle tüm eğitim kişilerinden seçilir.
+- Seçimde BELIRSIZ tahmini hata sayılır. Test kişisi hiçbir aşamada görülmez.
 """
 
 from __future__ import annotations
@@ -35,7 +42,7 @@ from visual_attention.methods.loso import DEFAULT_INNER_SPLITS, inner_group_fold
 
 MAJORITY_MODEL_ID = "MAJORITY"
 M0_MODEL_ID = "M0"
-M0_VERSION = "m0-0.1.0"
+M0_VERSION = "m0-0.2.0"
 
 FACE_RATIO_MIN = 0.5
 """v5 §2.6: yüz tespit oranı pencerenin %50'sinin altındaysa BELIRSIZ (sabit)."""
@@ -136,6 +143,11 @@ class _Arrays:
     phone: np.ndarray
     overlap: np.ndarray
 
+    def subset(self, idx: np.ndarray) -> _Arrays:
+        return _Arrays(
+            self.valid[idx], self.face[idx], self.yaw[idx], self.phone[idx], self.overlap[idx]
+        )
+
     @classmethod
     def of(cls, windows: Sequence[WindowRecord]) -> _Arrays:
         return cls(
@@ -151,12 +163,18 @@ def _apply_rules(a: _Arrays, t: M0Thresholds) -> tuple[np.ndarray, np.ndarray]:
     """(sınıf kodları, gerekçe kodları: 0 kural, 1 geçersiz, 2 yüz, 3 çelişki)."""
     with np.errstate(invalid="ignore"):
         no_face = ~(a.face >= t.face_ratio_min)  # NaN da düşük sayılır
-        phone_rule = (a.phone >= t.phone_score) & (a.overlap >= t.overlap_ratio)
+        phone_seen = a.phone >= t.phone_score
+        if t.overlap_ratio > 0:
+            phone_rule = phone_seen & (a.overlap >= t.overlap_ratio)
+            missing_hand = phone_seen & np.isnan(a.overlap)
+        else:
+            phone_rule = phone_seen
+            missing_hand = np.zeros(len(a.valid), dtype=bool)
         away_rule = a.yaw >= t.yaw_deg
     codes = np.full(len(a.valid), _MAT, dtype=np.int8)
     codes[phone_rule] = _TEL
     codes[away_rule] = _DIS
-    conflict = phone_rule & away_rule
+    conflict = (phone_rule & away_rule) | missing_hand
     reasons = np.zeros(len(a.valid), dtype=np.int8)
     for mask, reason in ((conflict, 3), (no_face, 2), (~a.valid, 1)):
         codes[mask] = _BEL
@@ -193,6 +211,34 @@ def _per_person_macro_f1(
     return np.divide(f1_sum, n_cls, out=np.full(n_persons, np.nan), where=n_cls > 0)
 
 
+def _mean_person_f1(ref: np.ndarray, pred: np.ndarray, person: np.ndarray) -> float:
+    """Kişi başı makro-F1 ortalaması (BELIRSIZ hata sayılır)."""
+    uniq, inv = np.unique(person, return_inverse=True)
+    return float(np.nanmean(_per_person_macro_f1(ref, pred, inv, len(uniq))))
+
+
+def _select_thresholds(
+    a: _Arrays, ref: np.ndarray, person: np.ndarray
+) -> tuple[float, M0Thresholds]:
+    """Verilen kişilerin pencerelerinden aday üretip en iyi eşik üçlüsünü seçer."""
+    best: tuple[float, M0Thresholds] | None = None
+    for yaw in _candidates(a.yaw):
+        for phone in _candidates(a.phone):
+            for overlap in _candidates(a.overlap, extra=(0.0,)):
+                t = M0Thresholds(yaw, phone, overlap)
+                pred, _ = _apply_rules(a, t)
+                score = _mean_person_f1(ref, pred, person)
+                if best is None or score > best[0]:
+                    best = (score, t)
+    if best is None:  # hiç sonlu değer yoksa: kurallar hiç tutmaz
+        inf = float("inf")
+        best = (
+            _mean_person_f1(ref, _apply_rules(a, M0Thresholds(inf, inf, inf))[0], person),
+            M0Thresholds(inf, inf, inf),
+        )
+    return best
+
+
 class M0RuleModel:
     model_id = M0_MODEL_ID
 
@@ -204,6 +250,8 @@ class M0RuleModel:
         self.thresholds = thresholds
         self.inner_splits = inner_splits
         self.selection_score: float | None = None
+        self.inner_cv_score: float | None = None
+        self.inner_folds = 0
 
     def fit(self, windows: Sequence[WindowRecord]) -> None:
         train = trainable(windows)
@@ -214,22 +262,20 @@ class M0RuleModel:
         groups = [participant_of(w.session_id) for w in train]
         persons = sorted(set(groups))
         person_idx = np.array([persons.index(g) for g in groups])
-        folds = inner_group_folds(groups, self.inner_splits)
-        val_persons = [sorted({person_idx[i] for i in va}) for _, va in folds]
 
-        best: tuple[float, M0Thresholds] | None = None
-        for yaw in _candidates(a.yaw):
-            for phone in _candidates(a.phone):
-                for overlap in _candidates(a.overlap, extra=(0.0,)):
-                    t = M0Thresholds(yaw, phone, overlap)
-                    pred, _ = _apply_rules(a, t)
-                    per_person = _per_person_macro_f1(ref, pred, person_idx, len(persons))
-                    fold_scores = [np.nanmean(per_person[vp]) for vp in val_persons]
-                    score = float(np.mean(fold_scores))
-                    if best is None or score > best[0]:
-                        best = (score, t)
-        assert best is not None
-        self.selection_score, self.thresholds = best
+        # İç doğrulama: her katlamada seçim iç eğitim kişilerinde, ölçüm iç doğrulama kişilerinde
+        fold_scores: list[float] = []
+        if len(persons) >= 2:
+            for tr, va in inner_group_folds(groups, self.inner_splits):
+                tr_idx, va_idx = np.asarray(tr), np.asarray(va)
+                _, t = _select_thresholds(a.subset(tr_idx), ref[tr_idx], person_idx[tr_idx])
+                pred, _ = _apply_rules(a.subset(va_idx), t)
+                fold_scores.append(_mean_person_f1(ref[va_idx], pred, person_idx[va_idx]))
+        self.inner_cv_score = float(np.mean(fold_scores)) if fold_scores else None
+        self.inner_folds = len(fold_scores)
+
+        # Son eşikler: tüm eğitim kişileri
+        self.selection_score, self.thresholds = _select_thresholds(a, ref, person_idx)
 
     def predict(self, windows: Sequence[WindowRecord]) -> list[Prediction]:
         if self.thresholds is None:
@@ -255,4 +301,6 @@ class M0RuleModel:
             "overlap_ratio": None if t is None else t.overlap_ratio,
             "face_ratio_min": FACE_RATIO_MIN,
             "selection_macro_f1": self.selection_score,
+            "inner_cv_macro_f1": self.inner_cv_score,
+            "inner_folds": self.inner_folds,
         }
