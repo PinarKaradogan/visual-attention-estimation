@@ -144,7 +144,7 @@ def test_select_theta_respects_coverage():
     theta, cov, f1 = m1mod.select_theta(proba, ref, person)
     assert cov >= COVERAGE_MIN
     # θ büyüdükçe kapsam düşer; seçilen θ kapsam sınırını aşan en iyi F1'dir
-    base_theta, base_cov, base_f1 = m1mod.THETA_CANDIDATES[0], 1.0, None
+    base_theta = m1mod.THETA_CANDIDATES[0]
     assert theta >= base_theta and f1 is not None
 
 
