@@ -1,4 +1,4 @@
-"""Yöntemler ve kişi-bazlı değerlendirme (P5-01, #29): M0, çoğunluk tabanı, LOSO.
+"""Yöntemler ve kişi-bazlı değerlendirme (P5-01 #29, P6-01 #58): M0, M1, çoğunluk tabanı, LOSO.
 
 Paket adı `methods`tır; `.gitignore` MediaPipe model dosyaları için `models/` klasörlerini
 dışarıda tuttuğundan `models` adı kullanılmaz.
@@ -28,9 +28,27 @@ from visual_attention.methods.loso import (
     loso_folds,
     participant_of,
 )
+from visual_attention.methods.m1 import (
+    COVERAGE_MIN,
+    FEATURE_NAMES,
+    M1_MODEL_ID,
+    M1_VERSION,
+    PARAM_GRID,
+    M1RandomForest,
+    RFParams,
+    feature_matrix,
+)
 from visual_attention.methods.scoring import coverage, macro_f1
 
 __all__ = [
+    "COVERAGE_MIN",
+    "FEATURE_NAMES",
+    "M1_MODEL_ID",
+    "M1_VERSION",
+    "PARAM_GRID",
+    "M1RandomForest",
+    "RFParams",
+    "feature_matrix",
     "FACE_RATIO_MIN",
     "M0_MODEL_ID",
     "M0_VERSION",
