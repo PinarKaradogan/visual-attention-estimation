@@ -125,29 +125,60 @@ def build_windows(
         raise ValueError("Kare zamanı oturum süresini aşıyor")
 
     times = [r.timestamp_ms for r in rows]
-    expected = window_ms / 1000 * nominal_fps if nominal_fps and nominal_fps > 0 else None
     windows: list[WindowRecord] = []
     for index, start in enumerate(range(0, session_duration_ms - window_ms + 1, step_ms)):
         end = start + window_ms
         inside = rows[bisect.bisect_left(times, start) : bisect.bisect_left(times, end)]
-        n = len(inside)
-        face_ratio = sum(r.face_status is FaceStatus.VALID for r in inside) / n if n else None
         windows.append(
-            WindowRecord(
+            build_window(
+                inside,
+                start,
+                end,
                 session_id=session_id,
-                window_index=index,
-                start_ms=start,
-                end_ms=end,
                 feature_version=feature_version,
-                available_frame_count=n,
-                is_valid=n > 0,
-                invalid_reason=None if n else EMPTY,
-                aggregates=aggregate(inside),
-                face_detected_ratio=face_ratio,
-                coverage_ratio=min(1.0, n / expected) if expected else None,
-                train_label=window_train_label(label_intervals, start, end)
-                if label_intervals is not None
-                else None,
+                window_index=index,
+                nominal_fps=nominal_fps,
+                label_intervals=label_intervals,
             )
         )
     return windows
+
+
+def build_window(
+    inside: Sequence[FeatureRecord],
+    start_ms: int,
+    end_ms: int,
+    *,
+    session_id: str,
+    feature_version: str,
+    window_index: int,
+    nominal_fps: float | None = None,
+    label_intervals: Sequence[HumanLabelInterval] | None = None,
+) -> WindowRecord:
+    """Tek pencere: `[start_ms, end_ms)` içindeki, zaman sırasındaki kayıtlardan WindowRecord.
+
+    `build_windows` (kayıtlı video) ve canlı prototip (P6-05, #62) aynı özeti bu fonksiyonla
+    üretir; böylece iki yol aynı öznitelikleri verir. Kayıtların pencereye düştüğünü çağıran
+    sağlar.
+    """
+    if end_ms <= start_ms:
+        raise ValueError("end_ms, start_ms'ten büyük olmalı")
+    n = len(inside)
+    expected = (end_ms - start_ms) / 1000 * nominal_fps if nominal_fps and nominal_fps > 0 else None
+    face_ratio = sum(r.face_status is FaceStatus.VALID for r in inside) / n if n else None
+    return WindowRecord(
+        session_id=session_id,
+        window_index=window_index,
+        start_ms=start_ms,
+        end_ms=end_ms,
+        feature_version=feature_version,
+        available_frame_count=n,
+        is_valid=n > 0,
+        invalid_reason=None if n else EMPTY,
+        aggregates=aggregate(inside),
+        face_detected_ratio=face_ratio,
+        coverage_ratio=min(1.0, n / expected) if expected else None,
+        train_label=window_train_label(label_intervals, start_ms, end_ms)
+        if label_intervals is not None
+        else None,
+    )
