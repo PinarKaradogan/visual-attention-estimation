@@ -6,6 +6,7 @@ from visual_attention.scenario.generator import (
     generate_scenario,
     participant_seed,
     validate_scenario,
+    write_operator_sheet,
     write_scenario_csv,
 )
 
@@ -17,5 +18,6 @@ __all__ = [
     "generate_scenario",
     "participant_seed",
     "validate_scenario",
+    "write_operator_sheet",
     "write_scenario_csv",
 ]
