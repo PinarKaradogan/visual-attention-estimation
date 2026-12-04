@@ -100,7 +100,8 @@ every machine gets the same files and the same numbers.
 
 ```powershell
 python -m visual_attention.synthetic
-python -m visual_attention.experiments --features local_data/synthetic_demo/features --labels local_data/synthetic_demo/labels --results local_data/synthetic_demo/results
+python -m visual_attention.experiments.run --features local_data/synthetic_demo/features --labels local_data/synthetic_demo/labels --results local_data/synthetic_demo/results
+python -m visual_attention.analysis.report local_data/synthetic_demo/results/<time>
 ```
 
 - The first command writes 8 sessions (synthetic participants P901–P904, `SCENARIO` and `FREE`)
@@ -108,7 +109,8 @@ python -m visual_attention.experiments --features local_data/synthetic_demo/feat
   label files in the same format as the human labels. It does not overwrite an existing folder
   unless `--overwrite` is given; `--scenario-only` makes it faster.
 - The second command runs the majority baseline, M0 and M1 with leave-one-subject-out (about
-  1–2 minutes on a laptop CPU) and prints the summary.
+  1–2 minutes on a laptop CPU) and prints the summary and the `<time>` folder it wrote.
+- The third command writes the statistics report for that run (see step 4 below).
 - **These numbers are not results.** Synthetic features are much easier than real MediaPipe
   output; they only show that the code runs and is reproducible.
 
@@ -138,7 +140,7 @@ settings: [docs/labeling-protocol.md](docs/labeling-protocol.md) and
 
 ### 3. Run the experiment
 ```powershell
-python -m visual_attention.experiments --save-model
+python -m visual_attention.experiments.run --save-model
 ```
 
 - Pairs every feature file in `local_data/derived_features/` with its label file in
@@ -152,6 +154,23 @@ python -m visual_attention.experiments --save-model
 - `--save-model` then trains M1 on all sessions with the same selection procedure and saves it
   to `local_data/models/` (`.pkl` + `.json`) for the live prototype. This model is not used for
   evaluation.
+- The same input gives the same results (fixed seeds); this is checked by a test.
+- With 14 real sessions this takes about 5 minutes on a laptop CPU.
+
+### 4. Statistics report
+```powershell
+python -m visual_attention.analysis.report local_data/results/<time>
+```
+
+- Writes `local_data/results/<time>/report/`: `summary.md` (tables), `hypotheses.json`,
+  `person_table.csv`, `confusion_M0_SCENARIO.csv`, `confusion_M1_SCENARIO.csv`,
+  `f1_by_person.svg` and `coverage_by_person.svg` (open in a browser).
+- The unit of analysis is the person. Hypothesis decisions use the scenario sessions; free
+  sessions are descriptive. 95% confidence intervals are person-level bootstrap (10,000
+  resamples, fixed seed); M1 − M0 is tested with the exact Wilcoxon signed-rank test.
+- Macro F1 is given on covered seconds together with coverage, and also with `BELIRSIZ` counted
+  as an error. Leave-one-person-out ranges are shown as sensitivity; no person is removed from
+  the main result.
 
 ### Python API: reading features and building windows
 ```python
@@ -179,7 +198,7 @@ written to disk; only numbers are logged.
 python -m visual_attention.live --model-path local_data/models/<model>.pkl --minutes 20
 ```
 
-- `--model-path` is a model saved by `experiments --save-model` (its `.json` must be next to
+- `--model-path` is a model saved by `experiments.run --save-model` (its `.json` must be next to
   it). Only model files produced by this project are loaded; never open a `.pkl` from elsewhere.
 - Other options: `--camera` (index, default 0), `--phone-every N` (search the phone every N-th
   frame, default every frame), `--width/--height` (default 640×480), `--models`, `--quiet`.
@@ -196,10 +215,10 @@ Differences from the project application (v5) and what they mean for the results
 
 - **Camera:** the available camera is a Logitech C310 (720p, fixed focus, clip mount), below the
   planned minimum (1080p, autofocus, tripod). It does not deliver MJPG, so recording and the
-  live prototype use 640×480 at 30 FPS. <!-- TODO: risk register reference (#64 says R22) -->
-- **Storage:** raw videos are kept only on an encrypted (BitLocker) USB drive and opened from it;
-  they are not copied to the team's computers or to any cloud service. Labels move by USB too.
-- **Participants:** <!-- TODO(Pınar): team members as participants — wording and reference -->
+  live prototype use 640×480 at 30 FPS.
+- **Storage:** raw videos are kept only on an encrypted, password-protected USB drive and opened
+  from it; they are not copied to the team's computers or to any cloud service. Labels,
+  features, results and the trained model move by USB too.
 - **Plan B for speed not needed:** with the phone searched on every frame the live pipeline ran
   at 18.8 processed FPS (decision delay median 39 ms) on a team laptop without GPU, above the
   ≥ 10 FPS target, so sparse phone detection and lower resolution were not used. The formal
@@ -207,14 +226,33 @@ Differences from the project application (v5) and what they mean for the results
 - **Macro F1 is reported with coverage:** seconds predicted `BELIRSIZ` and reference transition
   (`GECIS`) seconds are left out of macro F1, so every F1 value is given together with its
   coverage.
-- **Small sample:** results come from a small number of participants evaluated with
-  leave-one-subject-out; they are not a population estimate.
+- **Dataset:** 10 participants (P01–P10), 14 sessions (10 scenario + 4 free: P01, P08, P09,
+  P10), 241 minutes. Two known label gaps are counted as unknown, not as any class:
+  P10_SCENARIO 12:49–12:50 (1 s) and the first 29 s of P09_FREE.
+- **Small sample:** results come from 10 people evaluated with leave-one-subject-out; they are
+  not a population estimate. Hypotheses are decided on the scenario sessions; free sessions are
+  descriptive.
+- **Focus-time error and P02:** the mean focus-time error is driven by P02, where M1 answers
+  `BELIRSIZ` for most of the session. P02 stays in the main result; the value without P02 is
+  reported only as sensitivity.
 - **Live camera FPS:** the webcam reports no nominal FPS, so the window `coverage_ratio` is empty
   in live mode; the models do not use this field.
 
 ## Data and privacy
-- `local_data/` (features, labels, results, models, live logs) and `models/` are ignored by Git
-  and are never committed. Before a commit, check `git status` for label or data files.
-- Raw video, frames, screenshots and participant names are never shared through messaging or
-  cloud services.
+Local folder layout (everything under `local_data/` and `models/` is ignored by Git):
+
+```text
+models/                      MediaPipe model files (downloaded)
+local_data/
+  derived_features/<feature_version>/   per-frame features (.csv + .meta.json)
+  labels/                    ELAN exports (<participant>_<session>_r1_<annotator>.txt)
+  results/<time>/            experiment outputs; report/ inside
+  models/                    trained M1 (.pkl + .json)
+  live/                      live prototype logs (numbers only)
+  synthetic_demo/            synthetic check data (not results)
+```
+
+- Raw video, labels, features, trained models and results never go to Git, messaging or cloud
+  services. Before a commit, check `git status` for data files.
+- Raw video, frames, screenshots and participant names are never shared.
 - Do not commit `.venv/` or secrets.

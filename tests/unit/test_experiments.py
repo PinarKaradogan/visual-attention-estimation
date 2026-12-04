@@ -135,3 +135,23 @@ def test_runner_end_to_end_writes_outputs_and_model(dataset_dir, tmp_path, capsy
     s0 = sessions[0]
     assert len(model.predict(s0.windows)) == len(s0.windows)
     assert "Sonuçlar:" in capsys.readouterr().out
+
+
+def test_same_input_gives_same_results(dataset_dir, tmp_path):
+    """Kabul ölçütü (#59): aynı girdiyle iki çalıştırma aynı sonuç dosyalarını verir."""
+    outs = []
+    for name in ("a", "b"):
+        results = tmp_path / name / "local_data" / "results"
+        rc = runmod.main(
+            [
+                "--features", str(dataset_dir / "derived_features"),
+                "--labels", str(dataset_dir / "labels"),
+                "--results", str(results),
+                "--models", "MAJORITY", "M0", "M1",
+            ]
+        )
+        assert rc == 0
+        (out,) = list(results.iterdir())
+        outs.append(out)
+    for fname in ("session_results.csv", "predictions.csv", "fold_params.json", "summary.json"):
+        assert (outs[0] / fname).read_bytes() == (outs[1] / fname).read_bytes(), fname

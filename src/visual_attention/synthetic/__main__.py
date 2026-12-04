@@ -11,7 +11,7 @@ kodlarıyla karışmaz.
 
 Örnek:
     python -m visual_attention.synthetic
-    python -m visual_attention.experiments \\
+    python -m visual_attention.experiments.run \\
         --features local_data/synthetic_demo/features \\
         --labels local_data/synthetic_demo/labels \\
         --results local_data/synthetic_demo/results
