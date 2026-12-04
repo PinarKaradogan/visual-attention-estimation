@@ -2,7 +2,9 @@
 
 SENTETİKTİR, GERÇEK VERİ DEĞİLDİR. Etik izin öncesinde yazılımın uçtan uca sınanması
 içindir (v5 İP5: birim testler ve yeniden üretilebilirlik). Bu veriden hiçbir sonuç, eşik
-veya model türetilmez ve raporlanmaz; çıktı Git'e ve local_data/'ya yazılmaz.
+veya model türetilmez ve raporlanmaz; çıktı Git'e girmez. Diske yalnız verisiz doğrulama
+komutu (`python -m visual_attention.synthetic`, #64) yazar: gerçek veriden ayrı
+`local_data/synthetic_demo/` klasörüne, P9xx kodlarıyla.
 """
 
 from visual_attention.synthetic.behavior import (
