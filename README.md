@@ -172,6 +172,25 @@ python -m visual_attention.analysis.report local_data/results/<time>
   as an error. Leave-one-person-out ranges are shown as sensitivity; no person is removed from
   the main result.
 
+### 5. Feature-group ablation and sensitivity analyses
+```powershell
+python -m visual_attention.experiments.sensitivity local_data/results/<time>
+```
+
+- Reads the main run (step 3) without changing it and writes
+  `local_data/results/sensitivity_<time>/`: `summary.md` (tables), `summary.json`,
+  `ablation_sessions.csv`, `gap_sessions.csv`, `window_sessions.csv` and `run.json`.
+- **Ablation:** M1 is retrained with the same LOSO procedure once without each detector's
+  features (head/eye, hand, phone). The two hand–phone features need both detectors, so they are
+  dropped in both the hand and the phone run.
+- **Interruption threshold 2 s and 5 s:** the main run's per-second predictions and the reference
+  are recounted with the same threshold; no retraining. The 3 s row is checked against the main
+  result.
+- **3 s window:** MAJORITY, M0 and M1 are rerun with 3 s windows (1 s step).
+- The main results always use the pre-registered settings (2 s window, 3 s threshold, all
+  features). Differences are exploratory (bootstrap CI, exact Wilcoxon, no correction).
+- Takes about 20 minutes with the real data. `--parts gap` alone takes seconds.
+
 ### Python API: reading features and building windows
 ```python
 from visual_attention.storage import FeatureStore

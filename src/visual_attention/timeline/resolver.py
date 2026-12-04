@@ -11,6 +11,11 @@ Politika trp-0.1.0 (docs/architecture.md §4.1):
    boşluğu kapatmak için kaydırılmaz; eksik kanıt hiçbir zaman MATERYAL sayılmaz.
 
 Aynı fonksiyon hem model tahminlerine hem de pencere düzeyinde referansa uygulanabilir.
+
+Pencere uzunluğu duyarlılığı (P6-04, #61): `window_ms` ile (ör. 3000) aynı kural uygulanır.
+Tamamlanmış [t-window_ms, t) penceresi yine yalnız son [t-1000, t) dilimine atanır; ilk
+pencereden önceki dilimler (window_ms/1000 − 1 tane) madde 3'teki gibi ilk pencerenin
+ana sınıfıyla doldurulur. Varsayılan 2000 ms'de davranış trp-0.1.0'ın aynısıdır.
 """
 
 from __future__ import annotations
@@ -38,6 +43,8 @@ class DecisionReason(StrEnum):
 def resolve_timeline(
     predictions: Iterable[Prediction],
     session_duration_ms: int,
+    *,
+    window_ms: int = WINDOW_MS,
 ) -> list[SecondDecision]:
     """Bir oturumun pencere tahminlerini 1 sn'lik zaman çizelgesine çevirir.
 
@@ -45,17 +52,21 @@ def resolve_timeline(
         predictions: Tek oturuma ve tek modele ait pencere tahminleri (sırası önemsiz).
         session_duration_ms: Oturumun video zamanındaki süresi. Son eksik saniye de bir
             dilim olarak üretilir (kapsanmıyorsa UNCOVERED).
+        window_ms: Pencere uzunluğu; yalnız duyarlılık analizi için değiştirilir.
 
     Returns:
         second_start_ms'e göre sıralı, boşluksuz SecondDecision listesi.
 
     Raises:
-        ValueError: Pencere uzunluğu 2 sn değilse, saniye sınırına oturmuyorsa,
+        ValueError: Pencere uzunluğu `window_ms` değilse, saniye sınırına oturmuyorsa,
             oturum süresini aşıyorsa, farklı oturum/model karışmışsa veya aynı
             saniyeyi iki pencere hedefliyorsa.
     """
     if session_duration_ms <= 0:
         raise ValueError("session_duration_ms pozitif olmalı")
+    if window_ms < SECOND_MS or window_ms % SECOND_MS != 0:
+        raise ValueError(f"window_ms {SECOND_MS} ms'nin pozitif katı olmalı: {window_ms}")
+    bootstrap_seconds = window_ms // SECOND_MS - 1
 
     preds = list(predictions)
     n_seconds = math.ceil(session_duration_ms / SECOND_MS)
@@ -64,8 +75,8 @@ def resolve_timeline(
 
     by_target_second: dict[int, Prediction] = {}
     for p in preds:
-        if p.end_ms - p.start_ms != WINDOW_MS:
-            raise ValueError(f"Pencere {WINDOW_MS} ms olmalı: {p}")
+        if p.end_ms - p.start_ms != window_ms:
+            raise ValueError(f"Pencere {window_ms} ms olmalı: {p}")
         if p.start_ms % SECOND_MS != 0:
             raise ValueError(f"Pencere saniye sınırında başlamalı: {p}")
         if p.end_ms > session_duration_ms:
@@ -79,8 +90,8 @@ def resolve_timeline(
     for sec in range(n_seconds):
         pred = by_target_second.get(sec)
         reason = DecisionReason.WINDOW
-        if pred is None and sec == 0:
-            first = by_target_second.get(1)
+        if pred is None and sec < bootstrap_seconds:
+            first = by_target_second.get(bootstrap_seconds)
             if first is not None and first.start_ms == 0 and first.label.is_main_class:
                 pred, reason = first, DecisionReason.BOOTSTRAP
 
