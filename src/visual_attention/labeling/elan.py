@@ -75,6 +75,14 @@ def parse_elan_filename(path: str | Path) -> ElanFileInfo:
     )
 
 
+def _trim(row: list[str]) -> list[str]:
+    """Sondaki boş hücreleri atar (ELAN bazı sürümlerde satır sonuna sekme ekler)."""
+    end = len(row)
+    while end and not row[end - 1].strip():
+        end -= 1
+    return row[:end]
+
+
 def _is_data_row(row: list[str]) -> bool:
     """Başlıksız dosyanın ilk satırı mı: ilk iki sütun tam sayı milisaniye."""
     return len(row) >= 2 and all(c.strip().isdigit() for c in row[:2])
@@ -87,12 +95,16 @@ def read_elan_tsv(path: str | Path, label_version: str) -> ElanFile:
         ValueError: Dosya adı, başlık, sayı biçimi, etiket ya da aralık çakışması hatalıysa.
     """
     info = parse_elan_filename(path)
-    with Path(path).open(encoding="utf-8", newline="") as f:
+    # utf-8-sig: Windows araçlarının eklediği BOM'u atar; satır sonundaki boş sekmeler kırpılır
+    with Path(path).open(encoding="utf-8-sig", newline="") as f:
         reader = csv.reader(f, delimiter="\t")
         first = next(reader, None)
         if first is None:
             raise ValueError(f"Dosya boş: {Path(path).name}")
-        rows = [(i, row) for i, row in enumerate(reader, start=2) if any(c.strip() for c in row)]
+        first = _trim(first)
+        rows = [
+            (i, _trim(row)) for i, row in enumerate(reader, start=2) if any(c.strip() for c in row)
+        ]
     if tuple(c.strip() for c in first) != ELAN_COLUMNS:
         if not _is_data_row(first):
             raise ValueError(
