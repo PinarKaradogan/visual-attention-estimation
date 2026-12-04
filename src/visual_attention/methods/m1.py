@@ -23,11 +23,15 @@ Kararlar (P6-01, Pınar onayı 2026-12-02):
 Çıktı: en yüksek sınıf olasılığı < θ ise BELIRSIZ (LOW_CONFIDENCE), değilse o sınıf
 (MODEL).
 Test kişisi hiçbir aşamada (ayar, θ, son model) görülmez.
+
+Grup çıkarma (P6-04, #61): `drop_features` verilirse o sütunlar matristen çıkarılır; ayar
+ve θ seçimi kalan sütunlarla aynı yöntemle yapılır. Boş (varsayılan) olduğunda model ana
+analizdekiyle birebir aynıdır.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -178,9 +182,17 @@ class M1RandomForest:
         self,
         inner_splits: int = DEFAULT_INNER_SPLITS,
         grid: Sequence[RFParams] = PARAM_GRID,
+        drop_features: Iterable[str] = (),
     ) -> None:
+        drop = tuple(sorted(set(drop_features)))
+        unknown = sorted(set(drop) - set(FEATURE_NAMES))
+        if unknown:
+            raise ValueError(f"Bilinmeyen öznitelik: {unknown}")
+        if len(drop) == len(FEATURE_NAMES):
+            raise ValueError("Bütün öznitelikler çıkarılamaz")
         self.inner_splits = inner_splits
         self.grid = tuple(grid)
+        self.drop_features = drop
         self.model: RandomForestClassifier | None = None
         self.best: RFParams | None = None
         self.theta: float | None = None
@@ -194,7 +206,7 @@ class M1RandomForest:
         train = [w for w in trainable(windows) if w.is_valid]
         if not train:
             raise ValueError("M1 için eğitim hedefi olan geçerli pencere yok")
-        x = feature_matrix(train)
+        x = self._select(feature_matrix(train))
         y = np.array([_LABEL_TO_CODE[Label(w.train_label.value)] for w in train], dtype=np.int8)
         groups = [participant_of(w.session_id) for w in train]
         persons = sorted(set(groups))
@@ -241,7 +253,19 @@ class M1RandomForest:
     def predict_proba(self, windows: Sequence[WindowRecord]) -> np.ndarray:
         if self.model is None:
             raise RuntimeError("Önce fit çağrılmalı")
-        return _proba3(self.model, feature_matrix(windows))
+        return _proba3(self.model, self._select(feature_matrix(windows)))
+
+    @property
+    def feature_names(self) -> tuple[str, ...]:
+        """Modelin kullandığı sütunlar (çıkarılanlar hariç, `FEATURE_NAMES` sırasıyla)."""
+        drop = set(getattr(self, "drop_features", ()))  # eski kayıtlı modellerde alan yok
+        return tuple(n for n in FEATURE_NAMES if n not in drop)
+
+    def _select(self, x: np.ndarray) -> np.ndarray:
+        if not getattr(self, "drop_features", ()):
+            return x
+        keep = [i for i, n in enumerate(FEATURE_NAMES) if n not in set(self.drop_features)]
+        return x[:, keep]
 
     def predict(self, windows: Sequence[WindowRecord]) -> list[Prediction]:
         if self.model is None or self.theta is None:
@@ -260,6 +284,7 @@ class M1RandomForest:
 
     @property
     def params(self) -> dict[str, object]:
+        drop = getattr(self, "drop_features", ())
         return {
             "version": M1_VERSION,
             **({} if self.best is None else self.best.as_dict()),
@@ -269,11 +294,15 @@ class M1RandomForest:
             "inner_coverage": self.inner_coverage,
             "inner_covered_macro_f1": self.inner_covered_f1,
             "inner_folds": self.inner_folds,
-            "n_features": len(FEATURE_NAMES),
+            "n_features": len(self.feature_names),
+            # Yalnız grup çıkarmada yazılır; ana analizin fold_params.json'u değişmez
+            **({"drop_features": list(drop)} if drop else {}),
         }
 
     def feature_importances(self) -> dict[str, float]:
         """Son modelin Gini önemleri (P6-04 grup çıkarma analizine yardımcı, sonuç değildir)."""
         if self.model is None:
             raise RuntimeError("Önce fit çağrılmalı")
-        return dict(zip(FEATURE_NAMES, self.model.feature_importances_.tolist(), strict=True))
+        return dict(
+            zip(self.feature_names, self.model.feature_importances_.tolist(), strict=True)
+        )

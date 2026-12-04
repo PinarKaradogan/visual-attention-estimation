@@ -15,6 +15,7 @@ import math
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from visual_attention.core.constants import WINDOW_MS
 from visual_attention.core.labels import Label
 from visual_attention.core.status import LabelValidity
 from visual_attention.labeling import read_elan_tsv, second_references
@@ -78,7 +79,12 @@ def _nominal_fps(store: FeatureStore, feature_version: str, session_id: str) -> 
 
 
 def load_session(
-    store: FeatureStore, feature_version: str, session_id: str, label_file: Path
+    store: FeatureStore,
+    feature_version: str,
+    session_id: str,
+    label_file: Path,
+    *,
+    window_ms: int = WINDOW_MS,
 ) -> tuple[SessionData, SessionSource]:
     records = store.read(feature_version, session_id)
     if not records:
@@ -95,7 +101,13 @@ def load_session(
 
     refs = second_references(elan.intervals, duration_ms)
     windows = tuple(
-        build_windows(records, duration_ms, nominal_fps=fps, label_intervals=elan.intervals)
+        build_windows(
+            records,
+            duration_ms,
+            nominal_fps=fps,
+            label_intervals=elan.intervals,
+            window_ms=window_ms,
+        )
     )
     data = SessionData(
         session_id=session_id,
@@ -124,8 +136,12 @@ def load_dataset(
     *,
     feature_version: str | None = None,
     exclude: frozenset[str] = PILOT_PARTICIPANTS,
+    window_ms: int = WINDOW_MS,
 ) -> tuple[list[SessionData], list[SessionSource]]:
-    """Öznitelik ve etiketi birlikte olan bütün oturumları yükler; eksikleri açıkça bildirir."""
+    """Öznitelik ve etiketi birlikte olan bütün oturumları yükler; eksikleri açıkça bildirir.
+
+    `window_ms` yalnız pencere uzunluğu duyarlılığı (#61) için değiştirilir.
+    """
     store = FeatureStore(features_root)
     version = feature_version or detect_feature_version(Path(features_root))
     feature_sessions = {
@@ -148,7 +164,7 @@ def load_dataset(
 
     sessions, sources = [], []
     for sid in sorted(feature_sessions):
-        data, src = load_session(store, version, sid, labels[sid])
+        data, src = load_session(store, version, sid, labels[sid], window_ms=window_ms)
         sessions.append(data)
         sources.append(src)
     return sessions, sources

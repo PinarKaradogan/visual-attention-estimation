@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
+from visual_attention.core.constants import WINDOW_MS
 from visual_attention.core.labels import Label
 from visual_attention.core.records import WindowRecord
 from visual_attention.methods.baselines import WindowModel
@@ -61,7 +62,11 @@ class SessionResult:
 def evaluate_session(model: WindowModel, session: SessionData) -> tuple[Label, ...]:
     """Eğitilmiş modeli bir oturuma uygular; 1 sn karar etiketlerini döndürür."""
     preds = model.predict(session.windows)
-    decisions = resolve_timeline(preds, session.duration_ms)
+    lengths = {w.end_ms - w.start_ms for w in session.windows}
+    if len(lengths) > 1:
+        raise ValueError(f"{session.session_id}: farklı pencere uzunlukları {sorted(lengths)}")
+    window_ms = lengths.pop() if lengths else WINDOW_MS
+    decisions = resolve_timeline(preds, session.duration_ms, window_ms=window_ms)
     labels = tuple(d.label for d in decisions)
     if len(labels) != len(session.reference):
         raise ValueError(
