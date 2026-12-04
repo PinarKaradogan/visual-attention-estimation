@@ -3,7 +3,9 @@
 Örnek:
     python -m visual_attention.scenario --participants P01-P10 --seed 2026
 
-Çizelgeler varsayılan olarak Git dışındaki local_data/scenarios/ klasörüne yazılır.
+Katılımcı başına iki dosya yazılır (varsayılan olarak Git dışındaki local_data/scenarios/):
+- <katılımcı>_scenario.csv: makinece okunan çizelge
+- <katılımcı>_komutlar.txt: operatörün kayıt sırasında okuyacağı düzenli çizelge
 """
 
 from __future__ import annotations
@@ -15,6 +17,7 @@ from visual_attention.metrics import summarize_session
 from visual_attention.scenario.generator import (
     ScenarioConfig,
     generate_scenario,
+    write_operator_sheet,
     write_scenario_csv,
 )
 
@@ -44,6 +47,7 @@ def main(argv: list[str] | None = None) -> int:
     for pid in parse_participants(args.participants):
         s = generate_scenario(pid, args.seed, cfg)
         write_scenario_csv(s, args.out / f"{pid}_scenario.csv")
+        write_operator_sheet(s, args.out / f"{pid}_komutlar.txt")
         summary = summarize_session(s.to_labels())
         total = sum(b.duration_s for b in s.interruptions)
         print(

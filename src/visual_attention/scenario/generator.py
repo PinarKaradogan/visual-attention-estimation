@@ -190,9 +190,13 @@ def fmt_mmss(seconds: int) -> str:
 
 
 def write_scenario_csv(s: Scenario, path: Path) -> None:
-    """Kayıt sırasında operatörün izleyeceği çizelge (rapor Ek-1 biçimi)."""
+    """Makinece okunan senaryo çizelgesi (rapor Ek-1 alanları).
+
+    UTF-8 BOM ile yazılır; Excel Türkçe karakterleri doğru gösterir. Operatörün okuyacağı
+    düzenli çizelge için `write_operator_sheet` kullanılır.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", newline="", encoding="utf-8") as f:
+    with path.open("w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
         w.writerow(["participant_id", "scenario_version", "base_seed", "seed", "block_no",
                     "start", "end", "start_s", "end_s", "duration_s", "label", "task",
@@ -202,3 +206,35 @@ def write_scenario_csv(s: Scenario, path: Path) -> None:
             w.writerow([s.participant_id, s.version, s.base_seed, s.seed, i + 1,
                         fmt_mmss(b.start_s), fmt_mmss(b.end_s), b.start_s, b.end_s,
                         b.duration_s, b.label.display_name, b.task, command, ""])  # fmt: skip
+
+
+def fmt_clock(seconds: int) -> str:
+    """OBS kayıt süresiyle aynı biçim: 05:36."""
+    return f"{seconds // 60:02d}:{seconds % 60:02d}"
+
+
+def write_operator_sheet(s: Scenario, path: Path) -> None:
+    """Operatörün kayıt sırasında okuyacağı düz metin çizelge (recording-protocol.md §6.3).
+
+    Operatör, OBS'nin kayıt süresi "Komut" sütunundaki ana gelince komutu sesli okur.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lines = [
+        f"{s.participant_id} - Senaryolu oturum komut çizelgesi "
+        f"({s.version}, ana tohum {s.base_seed})",
+        "Operatör: OBS kayıt süresi 'Komut' zamanına gelince komutu sesli ve aynen okur.",
+        "Gecikme veya farklı davranış olursa 'Not' sütununa yazılır.",
+        "",
+        f"{'#':>2}  {'Komut':<6} {'Bitiş':<6} {'Süre':>6}  {'Durum':<9} "
+        f"{'Söylenecek komut':<34} Not",
+        "-" * 90,
+    ]
+    for i, b in enumerate(s.blocks):
+        command = FIRST_COMMAND if i == 0 else COMMANDS[b.label]
+        quoted = f'"{command}."'
+        lines.append(
+            f"{i + 1:>2}  {fmt_clock(b.start_s):<6} {fmt_clock(b.end_s):<6} "
+            f"{b.duration_s:>3} sn  {b.label.display_name:<9} {quoted:<34} ____"
+        )
+    lines += ["-" * 90, f"    {fmt_clock(s.blocks[-1].end_s)}  Kaydı durdur.", ""]
+    path.write_text("\n".join(lines), encoding="utf-8-sig")

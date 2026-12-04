@@ -9,6 +9,7 @@ from visual_attention.scenario import (
     ScenarioConfig,
     generate_scenario,
     validate_scenario,
+    write_operator_sheet,
     write_scenario_csv,
 )
 from visual_attention.scenario.__main__ import main, parse_participants
@@ -84,7 +85,8 @@ def test_csv_export(tmp_path):
     s = generate_scenario("P03", 2026)
     path = tmp_path / "P03_scenario.csv"
     write_scenario_csv(s, path)
-    rows = list(csv.DictReader(path.open(encoding="utf-8")))
+    rows = list(csv.DictReader(path.open(encoding="utf-8-sig")))
+    assert path.read_bytes().startswith(b"\xef\xbb\xbf")  # Excel için BOM
     assert len(rows) == len(s.blocks)
     assert rows[0]["start"] == "00.00"
     assert rows[0]["block_no"] == "1"
@@ -107,4 +109,22 @@ def test_parse_participants():
 def test_cli(tmp_path, capsys):
     assert main(["--participants", "P01-P02", "--seed", "2026", "--out", str(tmp_path)]) == 0
     assert (tmp_path / "P01_scenario.csv").exists()
+    assert (tmp_path / "P01_komutlar.txt").exists()
     assert "P02:" in capsys.readouterr().out
+
+
+def test_operator_sheet(tmp_path):
+    s = generate_scenario("P00", 2026)
+    path = tmp_path / "P00_komutlar.txt"
+    write_operator_sheet(s, path)
+    text = path.read_text(encoding="utf-8-sig")
+    lines = text.splitlines()
+    assert lines[0].startswith("P00 - Senaryolu oturum komut çizelgesi")
+    rows = [ln for ln in lines if ln[:2].strip().isdigit()]
+    assert len(rows) == len(s.blocks)
+    assert "00:00" in rows[0] and '"Çalışmaya başla."' in rows[0]
+    second = s.blocks[1]
+    assert f"{second.start_s // 60:02d}:{second.start_s % 60:02d}" in rows[1]
+    assert "20:00  Kaydı durdur." in text
+    for quoted in ('"Kâğıda dön."', '"Telefonu al ve ekranı kaydır."', '"Duvardaki işarete bak."'):
+        assert quoted in text
