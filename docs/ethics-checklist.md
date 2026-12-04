@@ -1,8 +1,8 @@
 Faz 1.3 — Etik ve Hukuki Hazırlık Kontrol Listesi
 Proje: Masa Başında Kâğıt Tabanlı Çalışmada Görsel Dikkat Durumunun ve Odak Süresinin Bilgisayarlı Görü ile Kestirimi
 Ekip: Bahar ve Pınar
-Tarih: 9 Kasım 2026 (güncelleme: 25 Kasım 2026, #30 — öneri v5 uyumu; 27 Kasım 2026, #31 — kayıt protokolü kararları)
-Durum: Etik kurul başvurusu yapıldı, karar bekleniyor (öneri v5 §2.8). Bu belge etik kurul onayı, hukuk görüşü veya izin belgesi değildir.
+Tarih: 9 Kasım 2026 (güncelleme: 25 Kasım 2026, #30 — öneri v5 uyumu; 27 Kasım 2026, #31 — kayıt protokolü kararları; 4 Aralık 2026, #56 — onay ve uygulama kararları)
+Durum: Etik kurul onayı 29 Kasım 2026'da alındı (öneri v5 §2.8); kayıtlar onaydan sonra yapıldı. Bu belge etik kurul onayı, hukuk görüşü veya izin belgesi değildir.
 İlgili iş paketi: v5 İP1; ders planı Faz 1–2 ve Faz 6 (bkz. project-charter.md §5)
 1. Araştırma bağlamı ve sınırlar
 - 8–10 yetişkin gönüllü; kişi başına 20 dakika senaryolu ve 10 dakika serbest oturum.
@@ -97,13 +97,21 @@ Tarih	Konu	Karar / belge referansı	Kararı veren	Durum
 2026-11-09	Veri sorumlusu ve hukuki dayanak	Henüz belirlenmedi	Yetkili kurum	BEKLİYOR
 2026-11-09	Saklama ve silme süreleri	Henüz belirlenmedi	Yetkili kurum	BEKLİYOR
 2026-11-09	Gerçek gönüllü kayıtları	İzin/uygunluk netleşene kadar başlamama	Proje ekibi önleyici karar	UYGULANACAK
-2026-11-25	Etik kurul başvurusu	Başvuru yapıldı (v5 §2.8); karar bekleniyor	Etik kurul	BEKLİYOR
+2026-11-25	Etik kurul başvurusu	Başvuru yapıldı (v5 §2.8); karar bekleniyor	Etik kurul	SONUÇLANDI (29.11 onay)
 2026-11-25	İki etiketleyici (Bahar'ın video erişimi)	Değişiklik bildirimi gerekip gerekmediği danışmanla görüşülüyor	Danışman ve etik kurul	BEKLİYOR
 2026-11-25	Test telefonu	Kişisel içeriksiz test telefonu (v5 §2.2); Pınar'ın telefonu ancak bu koşulla	Proje ekibi	UYGULANACAK
 2026-11-25	Kayıt penceresi	2–5 Aralık 2026, yalnız izin belgesi alınmışsa	Proje ekibi	UYGULANACAK
 2026-11-27	Ses kaydı	Ses kaynağında kapatılır: Windows mikrofon erişimi kapalı + OBS'de ses aygıtı yok; her kayıttan sonra dosyada ses kanalı olmadığı kontrol edilir (recording-protocol.md §8.1)	Proje ekibi	UYGULANACAK
 2026-11-27	Üçüncü kişiler ve operatör	Operatör ve Bahar kadraj dışında; arka planda kişi/ekran yok; OBS önizlemesiyle doğrulanır (recording-protocol.md §3.2, §5)	Proje ekibi	UYGULANACAK
 2026-11-27	Kayıt protokolü	docs/recording-protocol.md v1.0 (#31)	Proje ekibi	UYGULANACAK
+2026-11-29	Etik onay	Etik kurul onayı alındı; kayıtlar onaydan sonra başladı	Etik kurul	UYGULANDI
+2026-11-30	Bahar'ın video erişimi	Danışman Bahar'ın videolara erişimini (etiketleme ve önizleme) onayladı	Danışman	UYGULANDI
+2026-11-30	Ses kaydı	Ses kaydı yapılmadı; kayıtlarda ses kanalı yok	Proje ekibi	UYGULANDI
+2026-11-30	Videoların saklanması	Ham videolar yalnız BitLocker'la şifrelenmiş USB'de (VAE-recordings); bilgisayara kopyalanmaz, yalnız USB'den açılır	Proje ekibi	UYGULANDI
+2026-11-30	Kimlik eşleştirmesi	Katılımcı adı ↔ P kodu eşleştirmesi yalnız kâğıtta; dijital kopyası yok	Proje ekibi	UYGULANDI
+2026-12-03	Türetilmiş veriler	Öznitelik, etiket, sonuç ve model dosyaları yalnız local_data ve şifreli USB'de; GitHub, bulut ve mesajlaşma uygulamalarına gitmez	Proje ekibi	UYGULANDI
+2026-12-04	H5 canlı testi	Bahar'ın kendi kamerası ve kendisiyle yapıldı; görüntü kaydedilmedi, yalnız sayısal özet tutuldu; başka kişi çekilmedi (#63)	Proje ekibi	UYGULANDI
+2026-12-04	İkinci yedek	Verinin ikinci kopyası BitLocker'la şifrelenmiş ikinci USB'de (risk-register.md R26)	Proje ekibi	UYGULANDI
 
 
 10. Faz 1.3 çıkış kapısı
