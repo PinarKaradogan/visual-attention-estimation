@@ -5,7 +5,15 @@ from visual_attention.windowing.builder import (
     EMPTY,
     NUMERIC_FIELDS,
     aggregate,
+    build_window,
     build_windows,
 )
 
-__all__ = ["BOOLEAN_FIELDS", "EMPTY", "NUMERIC_FIELDS", "aggregate", "build_windows"]
+__all__ = [
+    "BOOLEAN_FIELDS",
+    "EMPTY",
+    "NUMERIC_FIELDS",
+    "aggregate",
+    "build_window",
+    "build_windows",
+]

@@ -38,9 +38,21 @@ from visual_attention.methods.m1 import (
     RFParams,
     feature_matrix,
 )
+from visual_attention.methods.model_io import (
+    PURPOSE_DEV_SYNTHETIC,
+    PURPOSE_EXPERIMENT,
+    LoadedModel,
+    load_model,
+    save_model,
+)
 from visual_attention.methods.scoring import coverage, macro_f1
 
 __all__ = [
+    "PURPOSE_DEV_SYNTHETIC",
+    "PURPOSE_EXPERIMENT",
+    "LoadedModel",
+    "load_model",
+    "save_model",
     "COVERAGE_MIN",
     "FEATURE_NAMES",
     "M1_MODEL_ID",

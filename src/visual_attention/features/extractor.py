@@ -97,15 +97,19 @@ class FeatureExtractor:
     def __exit__(self, *exc: object) -> None:
         self.close()
 
-    def extract(self, frame: FrameRecord) -> FeatureRecord | None:
-        """Bir karenin birleşik öznitelikleri; işlenmeyen karede None."""
+    def extract(self, frame: FrameRecord, *, phone_now: bool = True) -> FeatureRecord | None:
+        """Bir karenin birleşik öznitelikleri; işlenmeyen karede None.
+
+        `phone_now=False`: telefon bu karede aranmaz (canlı prototip B planı, #62). Kare
+        NOT_EVALUATED olur, önceki karenin kutusu taşınmaz; el–telefon alanları da boş kalır.
+        """
         if frame.source_status is not SourceStatus.OK or frame.frame is None:
             return None
         face = self.face.extract(frame)
         if face is None:
             return None
         phone = None
-        if self.phone is not None:
+        if self.phone is not None and phone_now:
             phone = self.phone.extract(frame)
             if phone is None:
                 return None
