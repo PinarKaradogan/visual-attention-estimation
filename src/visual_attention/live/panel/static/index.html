@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Görsel Dikkat Kestirimi · Canlı Gösterim</title>
+<style>
+  :root {
+    --bg: #0b1020; --panel: #141b2e; --line: #26304a; --text: #e8ecf5; --muted: #8b96b0;
+    --MATERYAL: #19c2b4; --TELEFON: #ff8a3d; --DIS_YON: #f5c542; --BELIRSIZ: #6b7488;
+    --GECIS: #9aa3b5; --good: #3ddc84; --bad: #ff5d6c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(1200px 600px at 20% -10%, #1a2550 0%, var(--bg) 55%);
+         color: var(--text); font-family: "Segoe UI", system-ui, sans-serif; min-height: 100vh; }
+  header { display: flex; align-items: center; gap: 18px; padding: 16px 28px; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 20px; margin: 0; font-weight: 600; letter-spacing: .3px; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  .tabs { display: flex; gap: 6px; margin-left: auto; }
+  .tab { background: transparent; color: var(--muted); border: 1px solid var(--line); padding: 8px 16px;
+         border-radius: 999px; cursor: pointer; font-size: 14px; }
+  .tab.active { background: #22305a; color: var(--text); border-color: #3a4a7a; }
+  .btn { border: 0; border-radius: 10px; padding: 10px 18px; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .btn.start { background: var(--MATERYAL); color: #04201d; }
+  .btn.stop { background: #2a3350; color: var(--text); }
+  main { padding: 22px 28px; }
+  .view { display: none; } .view.active { display: block; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+  .grid-live { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; }
+  .label-card { display: flex; flex-direction: column; justify-content: center; align-items: center;
+                min-height: 250px; border-radius: 18px; transition: background .25s, box-shadow .25s; }
+  .label-card .big { font-size: 72px; font-weight: 800; letter-spacing: 2px; color: #0b1020; }
+  .label-card .desc { font-size: 18px; color: #0b1020; opacity: .8; margin-top: 4px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 18px; }
+  .stat { background: #10172a; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .stat .k { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .6px; }
+  .stat .v { font-size: 26px; font-weight: 700; margin-top: 4px; }
+  canvas { width: 100%; display: block; }
+  #scene { background: #070b16; border-radius: 14px; aspect-ratio: 4 / 3; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; color: var(--muted); font-size: 13px; margin-top: 10px; }
+  .dot { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .note { color: var(--muted); font-size: 13px; margin-top: 14px; }
+  .setup-wrap { position: relative; max-width: 760px; margin: 0 auto; }
+  #preview { width: 100%; border-radius: 14px; transform: scaleX(-1); background: #000; aspect-ratio: 4 / 3; }
+  #guide { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .checklist { max-width: 760px; margin: 16px auto 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .checklist div { background: #10172a; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .kpi .v { font-size: 34px; font-weight: 800; }
+  .kpi .k { color: var(--muted); font-size: 13px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px; }
+  h3 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+  th { color: var(--muted); font-weight: 500; }
+  .ok { color: var(--good); font-weight: 700; } .no { color: var(--bad); font-weight: 700; }
+  .cm td { text-align: center; font-weight: 600; }
+  .done-banner { display: none; margin-bottom: 16px; padding: 14px 18px; border-radius: 12px;
+                 background: #13314a; border: 1px solid #2a5a80; }
+  .err { color: var(--bad); margin-left: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Görsel Dikkat Kestirimi</h1>
+    <div class="sub" id="subtitle">Tek web kamerası · her saniye karar · görüntü kaydedilmez</div>
+  </div>
+  <div class="tabs">
+    <button class="tab" data-view="setup">Kurulum</button>
+    <button class="tab" data-view="live">Canlı</button>
+    <button class="tab" data-view="results">Sonuçlar</button>
+  </div>
+  <button class="btn start" id="startBtn">Başlat</button>
+  <button class="btn stop" id="stopBtn">Durdur</button>
+  <button class="btn start" id="restartBtn">Yeni oturum</button>
+  <span class="err" id="err"></span>
+</header>
+
+<main>
+  <!-- KURULUM -->
+  <section class="view" id="view-setup">
+    <div class="setup-wrap">
+      <img id="preview" alt="">
+      <canvas id="guide" width="640" height="480"></canvas>
+    </div>
+    <div class="checklist">
+      <div>📷 Kamera tam karşıda, çene hizasında</div>
+      <div>📏 Yaklaşık 70 cm uzakta</div>
+      <div>💡 Lamba önde, yüz aydınlık</div>
+      <div>🧾 Kâğıt, eller ve telefon kadrajda</div>
+    </div>
+    <p class="note" style="text-align:center">Önizleme yalnız bu bilgisayarda, bellekte tutulur; diske yazılmaz.
+      “Başlat”a basınca görüntü kapanır ve yalnız noktalar çizilir.</p>
+  </section>
+
+  <!-- CANLI -->
+  <section class="view" id="view-live">
+    <div class="done-banner" id="doneBanner"></div>
+    <div class="grid-live">
+      <div>
+        <div class="label-card card" id="labelCard">
+          <div class="big" id="bigLabel">—</div>
+          <div class="desc" id="labelDesc">Başlat'a basın</div>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="k">Odak süresi</div><div class="v" id="sFocus">0:00</div></div>
+          <div class="stat"><div class="k">Odak oranı</div><div class="v" id="sRatio">–</div></div>
+          <div class="stat"><div class="k">Kesinti (≥3 sn)</div><div class="v" id="sInt">0</div></div>
+          <div class="stat"><div class="k">BELİRSİZ</div><div class="v" id="sBel">–</div></div>
+          <div class="stat"><div class="k">Süre</div><div class="v" id="sTime">0:00</div></div>
+          <div class="stat"><div class="k">Hız</div><div class="v" id="sFps">–</div></div>
+          <div class="stat"><div class="k">Gecikme</div><div class="v" id="sDelay">–</div></div>
+          <div class="stat"><div class="k">Yüz bulma</div><div class="v" id="sFace">–</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Sistemin gördüğü</h3>
+        <canvas id="scene" width="640" height="480"></canvas>
+        <div class="legend">
+          <span><span class="dot" style="background:var(--MATERYAL)"></span>Yüz noktaları</span>
+          <span><span class="dot" style="background:#ffffff"></span>El iskeleti</span>
+          <span><span class="dot" style="background:var(--TELEFON)"></span>Telefon</span>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:18px">
+      <h3>Son 90 saniye</h3>
+      <canvas id="timeline" width="1400" height="70"></canvas>
+      <div class="legend" id="tlLegend"></div>
+    </div>
+    <p class="note">Doğruluk sonuçları 10 kişilik kişi-bazlı (LOSO) testten gelir; bu canlı gösterim sistemin
+      gerçek zamanlı çalıştığını gösterir. Kamera görüntüsü kaydedilmez, ekranda gösterilmez.</p>
+  </section>
+
+  <!-- SONUÇLAR -->
+  <section class="view" id="view-results">
+    <div id="resultsBody"></div>
+  </section>
+</main>
+
+<script>
+const NAMES = { MATERYAL: "MATERYAL", TELEFON: "TELEFON", DIS_YON: "DIŞ_YÖN", BELIRSIZ: "BELİRSİZ", GECIS: "GEÇİŞ" };
+const DESC = { MATERYAL: "Kâğıda / materyale odak", TELEFON: "Telefonla ilgileniyor",
+               DIS_YON: "Başka yöne bakıyor", BELIRSIZ: "Model emin değil", GECIS: "Geçiş" };
+const css = n => getComputedStyle(document.documentElement).getPropertyValue("--" + n).trim();
+const $ = id => document.getElementById(id);
+const fmtT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const pct = x => x == null ? "–" : `%${(100 * x).toFixed(0)}`;
+const HAND = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+              [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+let view = null, userPicked = false, lastMode = null;
+
+function show(v) {
+  view = v;
+  document.querySelectorAll(".view").forEach(e => e.classList.toggle("active", e.id === "view-" + v));
+  document.querySelectorAll(".tab").forEach(e => e.classList.toggle("active", e.dataset.view === v));
+}
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => { userPicked = true; show(t.dataset.view); });
+$("startBtn").onclick = () => fetch("/api/start", { method: "POST" });
+$("stopBtn").onclick = () => fetch("/api/stop", { method: "POST" });
+$("restartBtn").onclick = () => fetch("/api/restart", { method: "POST" });
+$("tlLegend").innerHTML = ["MATERYAL", "TELEFON", "DIS_YON", "BELIRSIZ"]
+  .map(k => `<span><span class="dot" style="background:${css(k)}"></span>${NAMES[k]}</span>`).join("");
+
+// --- Kurulum önizlemesi ve rehber çizgiler ---
+function drawGuide() {
+  const c = $("guide"), g = c.getContext("2d");
+  g.clearRect(0, 0, c.width, c.height);
+  g.strokeStyle = "rgba(25,194,180,.9)"; g.lineWidth = 3; g.setLineDash([10, 8]);
+  g.beginPath(); g.ellipse(320, 190, 85, 110, 0, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.moveTo(40, 395); g.lineTo(600, 395); g.stroke();
+  g.setLineDash([]); g.fillStyle = "rgba(25,194,180,.95)"; g.font = "18px Segoe UI";
+  g.fillText("Yüz bu alanda", 262, 330); g.fillText("Masa kenarı / kâğıt", 40, 385);
+}
+drawGuide();
+setInterval(() => { if (view === "setup" && lastMode === "setup") $("preview").src = "/setup.jpg?t=" + Date.now(); }, 160);
+
+// --- Sahne (yüz noktaları, el iskeleti, telefon) — ayna görünüm ---
+function drawScene(scene) {
+  const c = $("scene"), g = c.getContext("2d"), W = c.width, H = c.height;
+  g.fillStyle = "#070b16"; g.fillRect(0, 0, W, H);
+  g.strokeStyle = "rgba(255,255,255,.05)";
+  for (let x = 0; x < W; x += 40) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+  for (let y = 0; y < H; y += 40) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  const X = p => (1 - p[0]) * W, Y = p => p[1] * H;
+  g.fillStyle = css("MATERYAL");
+  for (const p of scene.face || []) { g.beginPath(); g.arc(X(p), Y(p), 2.2, 0, Math.PI * 2); g.fill(); }
+  for (const hand of scene.hands || []) {
+    g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 2.5;
+    for (const [a, b] of HAND) { g.beginPath(); g.moveTo(X(hand[a]), Y(hand[a])); g.lineTo(X(hand[b]), Y(hand[b])); g.stroke(); }
+    g.fillStyle = "#fff"; for (const p of hand) { g.beginPath(); g.arc(X(p), Y(p), 3, 0, Math.PI * 2); g.fill(); }
+  }
+  if (scene.phone) {
+    const [x, y, w, h] = scene.phone;
+    g.strokeStyle = css("TELEFON"); g.lineWidth = 3;
+    g.strokeRect((1 - x - w) * W, y * H, w * W, h * H);
+    g.fillStyle = css("TELEFON"); g.font = "15px Segoe UI"; g.fillText("telefon", (1 - x - w) * W, y * H - 6);
+  }
+}
+
+function drawTimeline(rows) {
+  const c = $("timeline"), g = c.getContext("2d"), W = c.width, H = c.height, N = 90;
+  g.clearRect(0, 0, W, H);
+  const w = W / N;
+  rows.slice(-N).forEach((r, i) => {
+    g.fillStyle = css(r.label) || "#444"; g.fillRect(i * w + 1, 8, w - 2, H - 16);
+  });
+}
+
+function updateLive(s) {
+  const last = s.last;
+  if (!last) {
+    $("labelCard").style.background = "#141b2e"; $("labelCard").style.boxShadow = "none";
+    $("bigLabel").style.color = "#8b96b0"; $("bigLabel").textContent = "—"; $("labelDesc").textContent = s.mode === "setup" ? "Başlat'a basın" : "";
+    ["sFocus", "sTime"].forEach(k => $(k).textContent = "0:00");
+    ["sRatio", "sBel", "sFps", "sDelay", "sFace"].forEach(k => $(k).textContent = "–");
+    $("sInt").textContent = "0";
+  }
+  if (last) {
+    $("labelCard").style.background = css(last.label);
+    $("labelCard").style.boxShadow = `0 0 60px ${css(last.label)}55`;
+    $("bigLabel").style.color = "#0b1020";
+    $("bigLabel").textContent = NAMES[last.label] || last.label;
+    $("labelDesc").textContent = DESC[last.label] || "";
+    $("sFps").textContent = last.fps == null ? "–" : `${last.fps.toFixed(0)} FPS`;
+    $("sDelay").textContent = last.delay_ms == null ? "–" : `${last.delay_ms} ms`;
+    $("sFace").textContent = pct(last.face);
+  }
+  const m = s.summary;
+  if (m) {
+    $("sFocus").textContent = fmtT(m.focus_seconds);
+    $("sRatio").textContent = pct(m.focus_ratio);
+    $("sInt").textContent = m.interruptions;
+    $("sBel").textContent = pct(m.belirsiz_ratio);
+    $("sTime").textContent = s.minutes ? `${fmtT(m.seconds)} / ${fmtT(s.minutes * 60)}` : fmtT(m.seconds);
+  }
+  drawScene(s.scene || {});
+  drawTimeline(s.timeline || []);
+  const done = s.mode === "done" && s.final && s.final.summary;
+  $("doneBanner").style.display = done ? "block" : "none";
+  if (done) {
+    const f = s.final.summary, h = s.final.h5;
+    $("doneBanner").innerHTML = `<b>Oturum bitti.</b> Süre ${fmtT(f.total_seconds)} · Odak ${fmtT(f.focus_seconds)} (${pct(f.focus_ratio)}) ·
+      Kesinti ${f.interruption_count} · BELİRSİZ ${pct(f.belirsiz_ratio)} · ${h.processed_fps} FPS · gecikme medyan ${h.delay_ms_median} ms`;
+  }
+}
+
+async function poll() {
+  try {
+    const s = await (await fetch("/api/state")).json();
+    $("err").textContent = s.error || "";
+    $("subtitle").textContent = (s.source === "video" ? "Kayıtlı video (B planı)" : "Canlı kamera") +
+      ` · model ${s.model.model_id || "?"} ${s.model.model_version || ""} · görüntü kaydedilmez` +
+      (s.session_count ? ` · oturum ${s.session_count}` : "");
+    $("startBtn").style.display = s.mode === "setup" ? "" : "none";
+    $("stopBtn").style.display = s.mode === "live" ? "" : "none";
+    $("restartBtn").style.display = s.mode === "done" ? "" : "none";
+    if (s.mode !== lastMode) {
+      if (s.mode === "setup") { userPicked = false; show(s.source === "camera" ? "setup" : "live"); }
+      else if (s.mode === "live") { userPicked = false; show("live"); }
+      else if (!userPicked) show("live");
+    }
+    lastMode = s.mode;
+    updateLive(s);
+  } catch (e) { $("err").textContent = "Sunucuya ulaşılamıyor"; }
+  setTimeout(poll, 200);
+}
+
+// --- Sonuçlar ---
+function bars(items, max = 1, fmt = v => v.toFixed(2)) {
+  return `<svg viewBox="0 0 520 ${items.length * 44 + 10}" width="100%">` + items.map((it, i) => {
+    const w = it.value == null ? 0 : 360 * it.value / max;
+    return `<text x="0" y="${i * 44 + 26}" fill="#e8ecf5" font-size="15">${it.name}</text>
+      <rect x="120" y="${i * 44 + 8}" width="${w}" height="26" rx="6" fill="${it.color}"/>
+      <text x="${128 + w}" y="${i * 44 + 27}" fill="#e8ecf5" font-size="15" font-weight="700">${it.value == null ? "–" : fmt(it.value)}</text>`;
+  }).join("") + "</svg>";
+}
+function personChart(persons) {
+  const W = 620, H = 230, bw = W / persons.length;
+  let s = `<svg viewBox="0 0 ${W} ${H + 30}" width="100%">`;
+  for (let t = 0; t <= 4; t++) { const y = H - H * t / 4; s += `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="#26304a"/>`; }
+  persons.forEach((p, i) => {
+    const x = i * bw;
+    const h0 = H * (p.m0_macro_f1 || 0), h1 = H * (p.macro_f1 || 0), hc = H * (p.coverage || 0);
+    s += `<rect x="${x + bw * .12}" y="${H - h0}" width="${bw * .24}" height="${h0}" rx="3" fill="#8b96b0"><title>M0 ${p.participant}</title></rect>`;
+    s += `<rect x="${x + bw * .38}" y="${H - h1}" width="${bw * .24}" height="${h1}" rx="3" fill="${css("MATERYAL")}"><title>M1 ${p.participant}</title></rect>`;
+    s += `<rect x="${x + bw * .64}" y="${H - hc}" width="${bw * .24}" height="${hc}" rx="3" fill="${css("DIS_YON")}"><title>Kapsam ${p.participant}</title></rect>`;
+    s += `<text x="${x + bw / 2}" y="${H + 20}" fill="#8b96b0" font-size="13" text-anchor="middle">${p.participant}</text>`;
+  });
+  return s + "</svg>";
+}
+function confusion(cm) {
+  if (!cm) return "<p class='note'>Karışıklık matrisi bulunamadı.</p>";
+  const L = ["MATERYAL", "TELEFON", "DIS_YON"], P = ["MATERYAL", "TELEFON", "DIS_YON", "BELIRSIZ"];
+  let html = `<table class="cm"><tr><th>Gerçek \\ Tahmin</th>${P.map(p => `<th>${NAMES[p]}</th>`).join("")}</tr>`;
+  for (const r of L) {
+    const row = cm[r] || {}, tot = P.reduce((a, p) => a + (row[p] || 0), 0) || 1;
+    html += `<tr><th>${NAMES[r]}</th>` + P.map(p => {
+      const v = row[p] || 0, a = v / tot;
+      const col = p === r ? `rgba(25,194,180,${.15 + .85 * a})` : `rgba(255,93,108,${Math.min(.8, a * 3)})`;
+      return `<td style="background:${col}">${v}<div style="font-size:11px;opacity:.8">${(100 * a).toFixed(1)}%</div></td>`;
+    }).join("") + "</tr>";
+  }
+  return html + "</table>";
+}
+async function loadResults() {
+  const r = await (await fetch("/api/results")).json();
+  const el = $("resultsBody");
+  if (!r.available) { el.innerHTML = "<div class='card'>Sonuç klasörü bulunamadı (local_data/results).</div>"; return; }
+  const d = r.dataset, m = r.models;
+  const kpi = (v, k) => `<div class="card kpi"><div class="v">${v ?? "–"}</div><div class="k">${k}</div></div>`;
+  const num = v => v == null ? "–" : (Math.abs(+v) >= 10 ? (+v).toFixed(1) : (+v).toFixed(3));
+  const hyp = r.hypotheses.map(h => `<tr><td>${h.description.replace("BELIRSIZ", "BELİRSİZ")}</td><td>${h.threshold}</td>
+      <td><b>${num(h.mean)}</b></td>
+      <td>${h.ci95_low == null ? "–" : `${num(h.ci95_low)}–${num(h.ci95_high)}`}</td>
+      <td class="${h.met ? "ok" : "no"}">${h.met ? "✓" : "✗"}</td></tr>`).join("");
+  const abl = r.ablation.length ? bars([{ name: "Tümü", value: m.M1.macro_f1, color: css("MATERYAL") },
+      ...r.ablation.map(a => ({ name: a.variant.replace("-", "− "), value: a.macro_f1, color: "#5b6b9a" }))])
+    : "<p class='note'>Grup çıkarma sonuçları bu bilgisayarda yok (Bahar'ın sensitivity_* klasörü).</p>";
+  el.innerHTML = `
+    <div class="kpis">${kpi(d.participants, "katılımcı")}${kpi(d.minutes ? d.minutes + " dk" : null, "etiketli video")}
+      ${kpi(d.sessions, `oturum (${d.scenario_sessions} senaryo + ${d.free_sessions} serbest)`)}${kpi(d.reference_interruptions, "gerçek kesinti olayı")}</div>
+    <div class="row2">
+      <div class="card"><h3>Senaryo makro-F1 (kişi-bazlı LOSO)</h3>${bars([
+        { name: "Çoğunluk", value: m.MAJORITY.macro_f1, color: "#5b6b9a" },
+        { name: "M0 kural", value: m.M0.macro_f1, color: "#8b96b0" },
+        { name: "M1 RF", value: m.M1.macro_f1, color: css("MATERYAL") }])}
+        <p class="note">M1 kapsam ${pct(m.M1.coverage)} · olay F1 ${m.M1.event_f1?.toFixed(2)}</p></div>
+      <div class="card"><h3>Hipotezler</h3><table><tr><th>Ölçüt</th><th>Eşik</th><th>Ort.</th><th>%95 GA</th><th></th></tr>${hyp}</table></div>
+    </div>
+    <div class="row2">
+      <div class="card"><h3>Kişi bazında: M0 · M1 · M1 kapsam</h3>${personChart(r.persons)}
+        <div class="legend"><span><span class="dot" style="background:#8b96b0"></span>M0 F1</span>
+        <span><span class="dot" style="background:${css("MATERYAL")}"></span>M1 F1</span>
+        <span><span class="dot" style="background:${css("DIS_YON")}"></span>M1 kapsam</span></div></div>
+      <div class="card"><h3>Karışıklık matrisi · M1 (saniye)</h3>${confusion(r.confusion.M1)}</div>
+    </div>
+    <div class="row2">
+      <div class="card"><h3>Öznitelik grubu çıkarılınca M1 makro-F1</h3>${abl}</div>
+      <div class="card"><h3>Not</h3><p class="note" style="font-size:15px;line-height:1.6">
+        Tüm sayılar toplu sonuçlardır (çalıştırma <b>${r.run}</b>). Gönüllü görüntüsü veya kimliği gösterilmez.
+        M1 makro-F1 kapsanan saniyelerde ölçülür; BELİRSİZ saniyeler ayrıca raporlanır.</p></div>
+    </div>`;
+}
+loadResults();
+poll();
+</script>
+</body>
+</html>

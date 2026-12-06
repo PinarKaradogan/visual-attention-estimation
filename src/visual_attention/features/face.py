@@ -193,6 +193,8 @@ class FaceFeatureExtractor:
         self._num_faces = num_faces
         self._landmarker = landmarker
         self._last_timestamp_ms: int | None = None
+        self.last_result: Any = None
+        """Son MediaPipe sonucu (yalnız sunum panelinin çizimi için; öznitelikleri etkilemez)."""
 
     def open(self) -> None:
         if self._landmarker is not None:
@@ -216,6 +218,7 @@ class FaceFeatureExtractor:
             self._landmarker.close()
         self._landmarker = None
         self._last_timestamp_ms = None
+        self.last_result = None
 
     def __enter__(self) -> FaceFeatureExtractor:
         self.open()
@@ -234,6 +237,7 @@ class FaceFeatureExtractor:
         self._last_timestamp_ms = frame.timestamp_ms
         height, width = frame.frame.shape[:2]
         result = self._landmarker.detect_for_video(_to_mp_image(frame.frame), frame.timestamp_ms)
+        self.last_result = result
         return features_from_result(result, width, height)
 
 
